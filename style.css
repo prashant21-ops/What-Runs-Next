@@ -1,0 +1,39 @@
+body {
+    background-color: #111;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+.array-container {
+    height: 300px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 15px;
+}
+
+.array-bar {
+    width: 50px;
+    background-color: #fff6e5;
+}
+
+.array-bar-1 {
+    height: 60px;
+}
+
+.array-bar-2 {
+    height: 140px;
+}
+
+.array-bar-3 {
+    height: 90px;
+}
+
+.array-bar-4 {
+    height: 180px;
+}
+
+.array-bar-5 {
+    height: 110px;
+}
