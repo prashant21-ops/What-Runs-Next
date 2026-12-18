@@ -5,6 +5,10 @@ body {
     text-align: center;
 }
 
+h1 {
+    font-size: 32px;
+}
+
 .array-container {
     height: 300px;
     display: flex;
@@ -36,4 +40,36 @@ body {
 
 .array-bar-5 {
     height: 110px;
+}
+
+/* Tablet: 601px – 1024px */
+@media (max-width: 1024px) {
+    h1 {
+        font-size: 28px;
+    }
+
+    .array-container {
+        height: 260px;
+        gap: 12px;
+    }
+
+    .array-bar {
+        width: 40px;
+    }
+}
+
+/* Mobile: 600px or below */
+@media (max-width: 600px) {
+    h1 {
+        font-size: 24px;
+    }
+
+    .array-container {
+        height: 220px;
+        gap: 8px;
+    }
+
+    .array-bar {
+        width: 30px;
+    }
 }
