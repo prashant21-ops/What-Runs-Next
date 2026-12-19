@@ -17,6 +17,11 @@ Therefore, What-Runs-Next will address these problems through interactive learni
 
 ## Current Features
 
+- Static array visualization.
+- Responsive layouts.
+- CSS Flexbox-based bar representation.
+
+## Planned Features
 -interactive array visualization	
 -Random array generation	
 -Custom array input	
@@ -27,9 +32,6 @@ Therefore, What-Runs-Next will address these problems through interactive learni
 -Comparison and swap counters	
 -Time and space complexity explanations	
 -Predict the next step challenge
-
-## Planned Features
-
 -Algorithm Mistake Laboratory.
 -Predict-before-execution challenges.
 -Algorithm performance comparison arena.
@@ -40,20 +42,10 @@ Therefore, What-Runs-Next will address these problems through interactive learni
 
 HTML-CSS
 Git & Github
-Javascript
-React
-MERN Stack
+Javascript 
 
 ## Getting Started
 
-1. Planning	
-2. Learning	
-3. Implementation
-4. Debugging	
-5. Code review	
-6. Testing	
-7. Deployment	
-8. Improvement	
 
 ## Development Roadmap
 
@@ -68,5 +60,5 @@ MERN Stack
 - Product maintenance
 
 ## Author
-
+Prashant Baghel
 Prashant_21_
