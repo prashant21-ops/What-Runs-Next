@@ -1,6 +1,7 @@
 <div align="center">
 
 # What-Runs-Next
+##Predict-Visualize-Understand.
 
 **An interactive algorithm learning platform where learners predict execution steps, visualize algorithms, and understand their complexity.**
 
@@ -94,7 +95,7 @@ No dependencies, package managers, or build steps are required right now—just 
 **Option A — Clone with Git**
 
 ```bash
-git clone [https://github.com/prashant21-ops/What-Runs-Next.git](https://github.com/prashant21-ops/What-Runs-Next.git)
+git clone https://github.com/prashant21-ops/What-Runs-Next.git
 cd What-Runs-Next
 ```
 
