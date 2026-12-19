@@ -1,27 +1,37 @@
 const bars = [30, 70, 45, 90, 55];
 
-function compareAdjacent(arr) {
-    if (!Array.isArray(arr) || arr.length < 2) {
-        return 0;
-    }
-    let comparisonCount = 0;
+function analyzeArray(arr) {
+    const SafeArr = Array.isArray(arr) ? arr : [];
+    const stats = {
+        arraySize: SafeArr.length,
+        comparisons: 0,
+        swapsNeeded: 0,
+        equalPairs: 0,
+        isSorted: true
+    };
 
-    for (let i = 0; i < arr.length - 1; i++) {
-        const l = arr[i];
-        const r = arr[i + 1];
-        comparisonCount++;
-        if (l > r) {
-            console.log(`Index ${i} & ${i + 1}: ${l} vs ${r}  Swap needed (ascending)`);
-        } else if (l < r) {
-            console.log(`Index ${i} & ${i + 1}: ${l} vs ${r}  No swap needed`);
-        } else {
-            console.log(`Index ${i} & ${i + 1}: ${l} vs ${r} Equal (no swap)`);
+    if (SafeArr.length < 2) {
+        return stats;
+    }
+
+    for (let i = 0; i < SafeArr.length - 1; i++) {
+        const leftvalue = SafeArr[i];
+        const rightvalue = SafeArr[i + 1];
+
+        stats.comparisons++;
+
+        if (leftvalue > rightvalue) {
+            stats.swapsNeeded++;
+            stats.isSorted = false;
+        } else if (leftvalue === rightvalue) {
+            stats.equalPairs++;
         }
     }
-    return comparisonCount;
+
+    return stats;
 }
 
-console.log("Total comparisons:", compareAdjacent(bars));
+console.log("Analysis:", analyzeArray(bars));
 console.log("Original array preserved:", bars);
-console.log("Single element:", compareAdjacent([42]));
+console.log("Single element:", compareAdjacent([]));
 console.log("Empty array:", compareAdjacent([]));
