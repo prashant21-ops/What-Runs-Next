@@ -23,5 +23,5 @@ function compareAdjacent(arr) {
 
 console.log("Total comparisons:", compareAdjacent(bars));
 console.log("Original array preserved:", bars);
-console.log("Single element:", compareAdjacent([]));
+console.log("Single element:", compareAdjacent([42]));
 console.log("Empty array:", compareAdjacent([]));
