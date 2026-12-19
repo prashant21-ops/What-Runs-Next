@@ -46,6 +46,12 @@ Javascript
 
 ## Getting Started
 
+RUN THIS IN TERMINAL:
+git clone [https://github.com/prashant21-ops/What-Runs-Next.git](https://github.com/prashant21-ops/What-Runs-Next.git)
+cd What-Runs-Next
+TO RUN PROJECT:
+1.Open the extracted/cloned project folder.
+2. Double-click `index.html`
 
 ## Development Roadmap
 
