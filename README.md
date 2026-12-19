@@ -89,7 +89,7 @@ What-Runs-Next/
 
 No dependencies, package managers, or build steps are required right now—just a modern web browser.
 
-### 1. Download the Project
+### 1. Download the Project  
 
 **Option A — Clone with Git**
 
