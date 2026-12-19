@@ -1,7 +1,7 @@
 <div align="center">
 
 # What-Runs-Next
-##Predict-Visualize-Understand.
+#Predict-Visualize-Understand.
 
 **An interactive algorithm learning platform where learners predict execution steps, visualize algorithms, and understand their complexity.**
 
