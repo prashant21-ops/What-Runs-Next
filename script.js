@@ -1,17 +1,27 @@
-function simulateTraversal(arraySize) {
-    
-    if (arraySize <= 0) {
+const bars = [30, 70, 45, 90, 55];
+
+function compareAdjacent(arr) {
+    if (!Array.isArray(arr) || arr.length < 2) {
         return 0;
     }
-    let ComparisonCount = 0;
-    for (let i = 0; i < arraySize - 1; i++) {
-        console.log(`Comparing index ${i} and index ${i + 1}`);
-        ComparisonCount++;
+    let comparisonCount = 0;
+
+    for (let i = 0; i < arr.length - 1; i++) {
+        const l = arr[i];
+        const r = arr[i + 1];
+        comparisonCount++;
+        if (l > r) {
+            console.log(`Index ${i} & ${i + 1}: ${l} vs ${r}  Swap needed (ascending)`);
+        } else if (l < r) {
+            console.log(`Index ${i} & ${i + 1}: ${l} vs ${r}  No swap needed`);
+        } else {
+            console.log(`Index ${i} & ${i + 1}: ${l} vs ${r} Equal (no swap)`);
+        }
     }
-    return ComparisonCount;
+    return comparisonCount;
 }
 
-console.log("Returned comparisons (size 5):", simulateTraversal(5));
-console.log("Returned comparisons (size 1):", simulateTraversal(1));
-console.log("Returned comparisons (size 0):", simulateTraversal(0));
-console.log("Returned comparisons (size -3):", simulateTraversal(-3));
+console.log("Total comparisons:", compareAdjacent(bars));
+console.log("Original array preserved:", bars);
+console.log("Single element:", compareAdjacent([]));
+console.log("Empty array:", compareAdjacent([]));
