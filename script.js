@@ -6,6 +6,7 @@ let currentArray = [...bars];
 let interactionCount = 0;
 
 
+const arrayContainer = document.querySelector(".array-container");
 const arraySizeEl = document.getElementById("stat-array-size");
 const comparisonsEl = document.getElementById("stat-comparisons");
 const swapsNeededEl = document.getElementById("stat-swaps-needed");
@@ -32,6 +33,25 @@ function generateRandomArray(size, min, max) {
     }
 
     return result;
+}
+
+function renderBars(arr) {
+    const safeArr = Array.isArray(arr) ? arr : [];
+    arrayContainer.innerHTML = "";
+
+    for (let i = 0; i < safeArr.length; i++) {
+        const value = safeArr[i];
+        const bar = document.createElement("div");
+        bar.classList.add("array-bar");
+        bar.style.height = `${value * 2}px`;
+
+        const label = document.createElement("span");
+        label.classList.add("bar-value");
+        label.textContent = value;
+
+        bar.appendChild(label);
+        arrayContainer.appendChild(bar);
+    }
 }
 
 function analyzeArray(arr) {
@@ -84,6 +104,7 @@ function incrementInteraction() {
 function handleGenerate() {
     currentArray = generateRandomArray(5, 10, 100);
     console.log("Generated array:", currentArray);
+    renderBars(currentArray);
     const stats = analyzeArray(currentArray);
     renderStats(stats);
     incrementInteraction();
@@ -97,6 +118,7 @@ function handleAnalyze() {
 
 function handleSortedExample() {
     currentArray = [...sortedBars];
+    renderBars(currentArray);
     const stats = analyzeArray(currentArray);
     renderStats(stats);
     incrementInteraction();
@@ -113,8 +135,10 @@ function handleReset() {
     incrementInteraction();
 }
 
-
 generateBtn.addEventListener("click", handleGenerate);
 analyzeBtn.addEventListener("click", handleAnalyze);
 sortedBtn.addEventListener("click", handleSortedExample);
 resetBtn.addEventListener("click", handleReset);
+
+
+renderBars(currentArray);
