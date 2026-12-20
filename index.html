@@ -25,16 +25,33 @@
         </div>
     </div>
 
+    <p id="feedback-message" class="feedback-message" role="alert" hidden></p>
+
     <div class="array-container"></div>
 
-    <div class="controls-panel" role="group" aria-label="Array and Sorting Controls">
+    <div class="controls-panel" role="group" aria-label="Algorithm and Array Controls">
         <div class="algorithm-control">
             <label for="algorithm-select" class="select-label">Algorithm</label>
             <select id="algorithm-select" class="algorithm-select">
-                <option value="bubble">Bubble Sort</option>
-                <option value="selection">Selection Sort</option>
-                <option value="insertion">Insertion Sort</option>
+                <optgroup label="Sorting">
+                    <option value="bubble">Bubble Sort</option>
+                    <option value="selection">Selection Sort</option>
+                    <option value="insertion">Insertion Sort</option>
+                </optgroup>
+                <optgroup label="Searching">
+                    <option value="linear">Linear Search</option>
+                    <option value="binary">Binary Search</option>
+                </optgroup>
             </select>
+        </div>
+        <div class="target-control" id="target-control" hidden>
+            <label for="target-input" class="select-label">Target</label>
+            <input
+                type="number"
+                id="target-input"
+                class="target-input"
+                placeholder="Enter value"
+            >
         </div>
         <button type="button" id="sort-btn" class="control-btn btn-primary">Start Sorting</button>
         <button type="button" id="generate-btn" class="control-btn btn-secondary">Generate Random Array</button>
@@ -65,7 +82,7 @@
         </div>
     </div>
 
-    <section class="stats-panel" aria-label="Array Statistics">
+    <section class="stats-panel" aria-label="Algorithm Statistics">
         <div class="stat-card">
             <span class="stat-label">Array Size</span>
             <span class="stat-value" id="stat-array-size">-</span>
@@ -79,11 +96,11 @@
             <span class="stat-value" id="stat-swaps-needed">-</span>
         </div>
         <div class="stat-card">
-            <span class="stat-label">Equal Pairs</span>
+            <span class="stat-label" id="stat-equal-label">Equal Pairs</span>
             <span class="stat-value" id="stat-equal-pairs">-</span>
         </div>
         <div class="stat-card">
-            <span class="stat-label">Sorted</span>
+            <span class="stat-label" id="stat-sorted-label">Sorted</span>
             <span class="stat-value" id="stat-sorted">-</span>
         </div>
     </section>
