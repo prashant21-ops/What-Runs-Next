@@ -3,7 +3,7 @@ body {
     color: #fff;
     font-family: Arial, sans-serif;
     text-align: center;
-    padding: 0 16px;
+    padding: 0 16px 32px;
 }
 
 h1 {
@@ -52,13 +52,76 @@ h1 {
     height: 110px;
 }
 
+/* Interactive Control Panel */
+.controls-panel {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    max-width: 920px;
+    margin: 28px auto 0;
+}
+
+.control-btn {
+    padding: 11px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-primary {
+    background-color: #fff6e5;
+    color: #111;
+}
+
+.btn-primary:hover {
+    background-color: #f3e2c2;
+}
+
+.btn-primary:active {
+    background-color: #e4cfa7;
+    transform: translateY(1px);
+}
+
+.btn-secondary {
+    background-color: #1e1e1e;
+    color: #fff;
+    border-color: #363636;
+}
+
+.btn-secondary:hover {
+    background-color: #2a2a2a;
+    border-color: #555;
+}
+
+.btn-secondary:active {
+    background-color: #242424;
+    transform: translateY(1px);
+}
+
+.btn-reset:hover {
+    border-color: #f87171;
+    color: #f87171;
+}
+
+.control-btn:focus-visible {
+    outline: 2px solid #fff6e5;
+    outline-offset: 3px;
+}
+
 /* Statistics Panel */
 .stats-panel {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 16px;
     max-width: 920px;
-    margin: 32px auto 0;
+    margin: 24px auto 0;
     padding: 18px;
     background-color: #1a1a1a;
     border: 1px solid #2b2b2b;
@@ -148,9 +211,20 @@ h1 {
         width: 30px;
     }
 
+    .controls-panel {
+        margin-top: 20px;
+        gap: 10px;
+    }
+
+    .control-btn {
+        flex: 1 1 140px;
+        padding: 10px 14px;
+        font-size: 13px;
+    }
+
     .stats-panel {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        margin-top: 24px;
+        margin-top: 20px;
         padding: 12px;
         gap: 10px;
     }
