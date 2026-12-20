@@ -3,12 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WHAT-RUNS-NEXT</title>
+    <title>What Runs Next</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>WHAT-RUNS-NEXT</h1>
+    <h1>What Runs Next</h1>
     <p class="tagline">Predict. Visualize. Understand.</p>
+
     <div class="array-container">
         <div class="array-bar array-bar-1"></div>
         <div class="array-bar array-bar-2"></div>
@@ -16,6 +17,30 @@
         <div class="array-bar array-bar-4"></div>
         <div class="array-bar array-bar-5"></div>
     </div>
+
+    <section class="stats-panel" aria-label="Array Statistics">
+        <div class="stat-card">
+            <span class="stat-label">Array Size</span>
+            <span class="stat-value" id="stat-array-size">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Comparisons</span>
+            <span class="stat-value" id="stat-comparisons">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Swaps Needed</span>
+            <span class="stat-value" id="stat-swaps-needed">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Equal Pairs</span>
+            <span class="stat-value" id="stat-equal-pairs">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Sorted</span>
+            <span class="stat-value" id="stat-sorted">-</span>
+        </div>
+    </section>
+
     <script src="script.js"></script>
 </body>
 </html>
