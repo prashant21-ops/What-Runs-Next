@@ -1,10 +1,17 @@
-const bars = [10, 20, 30, 40, 50];
+const bars = [30, 70, 45, 90, 55];
+const sortedBars = [10, 20, 30, 40, 50];
 
+// Select statistics DOM elements once for reuse
 const arraySizeEl = document.getElementById("stat-array-size");
 const comparisonsEl = document.getElementById("stat-comparisons");
 const swapsNeededEl = document.getElementById("stat-swaps-needed");
 const equalPairsEl = document.getElementById("stat-equal-pairs");
 const sortedEl = document.getElementById("stat-sorted");
+
+// Select control buttons
+const analyzeBtn = document.getElementById("analyze-btn");
+const sortedBtn = document.getElementById("sorted-btn");
+const resetBtn = document.getElementById("reset-btn");
 
 function analyzeArray(arr) {
     const safeArr = Array.isArray(arr) ? arr : [];
@@ -48,6 +55,27 @@ function renderStats(stats) {
     sortedEl.classList.toggle("status-unsorted", !stats.isSorted);
 }
 
+function handleAnalyze() {
+    const stats = analyzeArray(bars);
+    renderStats(stats);
+}
 
-const currentStats = analyzeArray(bars);
-renderStats(currentStats);
+function handleSortedExample() {
+    const stats = analyzeArray(sortedBars);
+    renderStats(stats);
+}
+
+function handleReset() {
+    arraySizeEl.textContent = "-";
+    comparisonsEl.textContent = "-";
+    swapsNeededEl.textContent = "-";
+    equalPairsEl.textContent = "-";
+    sortedEl.textContent = "-";
+
+    sortedEl.classList.remove("status-sorted", "status-unsorted");
+}
+
+// Register click event listeners
+analyzeBtn.addEventListener("click", handleAnalyze);
+sortedBtn.addEventListener("click", handleSortedExample);
+resetBtn.addEventListener("click", handleReset);
