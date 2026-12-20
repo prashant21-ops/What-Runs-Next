@@ -1,37 +1,50 @@
 const bars = [30, 70, 45, 90, 55];
 
 function analyzeArray(arr) {
-    const SafeArr = Array.isArray(arr) ? arr : [];
+    const safeArr = Array.isArray(arr) ? arr : [];
     const stats = {
-        arraySize: SafeArr.length,
+        arraySize: safeArr.length,
         comparisons: 0,
         swapsNeeded: 0,
         equalPairs: 0,
         isSorted: true
     };
 
-    if (SafeArr.length < 2) {
+    if (safeArr.length < 2) {
         return stats;
     }
 
-    for (let i = 0; i < SafeArr.length - 1; i++) {
-        const leftvalue = SafeArr[i];
-        const rightvalue = SafeArr[i + 1];
+    for (let i = 0; i < safeArr.length - 1; i++) {
+        const l = safeArr[i];
+        const r = safeArr[i + 1];
 
         stats.comparisons++;
 
-        if (leftvalue > rightvalue) {
+        if (l > r) {
             stats.swapsNeeded++;
             stats.isSorted = false;
-        } else if (leftvalue === rightvalue) {
+        } else if (l === r) {
             stats.equalPairs++;
         }
     }
 
     return stats;
 }
+const statsResult = analyzeArray(bars);
 
-console.log("Analysis:", analyzeArray(bars));
-console.log("Original array preserved:", bars);
-console.log("Single element:", compareAdjacent([]));
-console.log("Empty array:", compareAdjacent([]));
+const arraySizeEl = document.getElementById("stat-array-size");
+const comparisonsEl = document.getElementById("stat-comparisons");
+const swapsNeededEl = document.getElementById("stat-swaps-needed");
+const equalPairsEl = document.getElementById("stat-equal-pairs");
+const sortedEl = document.getElementById("stat-sorted");
+
+
+arraySizeEl.textContent = statsResult.arraySize;
+comparisonsEl.textContent = statsResult.comparisons;
+swapsNeededEl.textContent = statsResult.swapsNeeded;
+equalPairsEl.textContent = statsResult.equalPairs;
+sortedEl.textContent = statsResult.isSorted ? "Yes" : "No";
+
+
+sortedEl.classList.toggle("status-sorted", statsResult.isSorted);
+sortedEl.classList.toggle("status-unsorted", !statsResult.isSorted);
