@@ -30,15 +30,15 @@ function analyzeArray(arr) {
     }
 
     for (let i = 0; i < safeArr.length - 1; i++) {
-        const l = safeArr[i];
-        const r = safeArr[i + 1];
+        const leftvalue = safeArr[i];
+        const rightvalue = safeArr[i + 1];
 
         stats.comparisons++;
 
-        if (l > r) {
+        if (leftvalue > rightvalue) {
             stats.swapsNeeded++;
             stats.isSorted = false;
-        } else if (l === r) {
+        } else if (leftvalue === rightvalue) {
             stats.equalPairs++;
         }
     }
