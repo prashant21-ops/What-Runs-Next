@@ -33,7 +33,20 @@ h1 {
     width: 50px;
     background-color: #fff6e5;
     border-radius: 4px 4px 0 0;
-    transition: height 0.2s ease;
+    transition: height 0.25s ease, background-color 0.2s ease;
+}
+
+
+.array-bar.comparing {
+    background-color: #facc15;
+}
+
+.array-bar.swapping {
+    background-color: #f87171;
+}
+
+.array-bar.sorted {
+    background-color: #4ade80;
 }
 
 .bar-value {
@@ -46,7 +59,7 @@ h1 {
     color: #fff6e5;
 }
 
-/* Interactive Control Panel */
+
 .controls-panel {
     display: flex;
     justify-content: center;
@@ -66,7 +79,7 @@ h1 {
     letter-spacing: 0.4px;
     cursor: pointer;
     border: 1px solid transparent;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
 }
 
 .btn-primary {
@@ -74,11 +87,11 @@ h1 {
     color: #111;
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
     background-color: #f3e2c2;
 }
 
-.btn-primary:active {
+.btn-primary:active:not(:disabled) {
     background-color: #e4cfa7;
     transform: translateY(1px);
 }
@@ -89,17 +102,17 @@ h1 {
     border-color: #363636;
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
     background-color: #2a2a2a;
     border-color: #555;
 }
 
-.btn-secondary:active {
+.btn-secondary:active:not(:disabled) {
     background-color: #242424;
     transform: translateY(1px);
 }
 
-.btn-reset:hover {
+.btn-reset:hover:not(:disabled) {
     border-color: #f87171;
     color: #f87171;
 }
@@ -107,6 +120,11 @@ h1 {
 .control-btn:focus-visible {
     outline: 2px solid #fff6e5;
     outline-offset: 3px;
+}
+
+.control-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }
 
 
