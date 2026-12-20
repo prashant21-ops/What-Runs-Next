@@ -112,16 +112,22 @@ h1 {
     transition: height 0.25s ease, background-color 0.2s ease, opacity 0.2s ease;
 }
 
+.array-bar.minimum,
+.array-bar.midpoint,
+.array-bar.left-subarray {
+    background-color: #38bdf8;
+}
+
+.array-bar.right-subarray {
+    background-color: #a855f7;
+}
+
 .array-bar.comparing {
     background-color: #facc15;
 }
 
-.array-bar.minimum,
-.array-bar.midpoint {
-    background-color: #38bdf8;
-}
-
-.array-bar.swapping {
+.array-bar.swapping,
+.array-bar.writing {
     background-color: #f87171;
 }
 
