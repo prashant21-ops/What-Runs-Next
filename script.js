@@ -1,7 +1,10 @@
 const bars = [30, 70, 45, 90, 55];
 const sortedBars = [10, 20, 30, 40, 50];
 
+
+let currentArray = [...bars];
 let interactionCount = 0;
+
 
 const arraySizeEl = document.getElementById("stat-array-size");
 const comparisonsEl = document.getElementById("stat-comparisons");
@@ -11,9 +14,25 @@ const sortedEl = document.getElementById("stat-sorted");
 const interactionCountEl = document.getElementById("interaction-count");
 
 
+const generateBtn = document.getElementById("generate-btn");
 const analyzeBtn = document.getElementById("analyze-btn");
 const sortedBtn = document.getElementById("sorted-btn");
 const resetBtn = document.getElementById("reset-btn");
+
+function generateRandomArray(size, min, max) {
+    const result = [];
+
+    if (size <= 0 || min > max) {
+        return result;
+    }
+
+    for (let i = 0; i < size; i++) {
+        const value = Math.floor(Math.random() * (max - min + 1)) + min;
+        result.push(value);
+    }
+
+    return result;
+}
 
 function analyzeArray(arr) {
     const safeArr = Array.isArray(arr) ? arr : [];
@@ -62,14 +81,23 @@ function incrementInteraction() {
     interactionCountEl.textContent = interactionCount;
 }
 
+function handleGenerate() {
+    currentArray = generateRandomArray(5, 10, 100);
+    console.log("Generated array:", currentArray);
+    const stats = analyzeArray(currentArray);
+    renderStats(stats);
+    incrementInteraction();
+}
+
 function handleAnalyze() {
-    const stats = analyzeArray(bars);
+    const stats = analyzeArray(currentArray);
     renderStats(stats);
     incrementInteraction();
 }
 
 function handleSortedExample() {
-    const stats = analyzeArray(sortedBars);
+    currentArray = [...sortedBars];
+    const stats = analyzeArray(currentArray);
     renderStats(stats);
     incrementInteraction();
 }
@@ -84,6 +112,9 @@ function handleReset() {
     sortedEl.classList.remove("status-sorted", "status-unsorted");
     incrementInteraction();
 }
+
+
+generateBtn.addEventListener("click", handleGenerate);
 analyzeBtn.addEventListener("click", handleAnalyze);
 sortedBtn.addEventListener("click", handleSortedExample);
 resetBtn.addEventListener("click", handleReset);
