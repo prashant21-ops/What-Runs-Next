@@ -10,15 +10,33 @@
     <h1>What Runs Next</h1>
     <p class="tagline">Predict. Visualize. Understand.</p>
 
-    <div class="status-bar" aria-live="polite">
-        <span class="status-title">Execution Status:</span>
-        <span id="execution-status" class="status-badge status-idle">Idle</span>
+    <div class="status-group" aria-live="polite">
+        <div class="status-bar">
+            <span class="status-title">Algorithm:</span>
+            <span id="selected-algorithm" class="status-badge status-idle">Bubble Sort</span>
+        </div>
+        <div class="status-bar">
+            <span class="status-title">Status:</span>
+            <span id="execution-status" class="status-badge status-idle">Idle</span>
+        </div>
+        <div class="status-bar" id="active-tracker" hidden>
+            <span class="status-title" id="tracker-label">Current Min:</span>
+            <span id="tracker-value" class="status-badge status-active">-</span>
+        </div>
     </div>
 
     <div class="array-container"></div>
 
     <div class="controls-panel" role="group" aria-label="Array and Sorting Controls">
-        <button type="button" id="sort-btn" class="control-btn btn-primary">Start Bubble Sort</button>
+        <div class="algorithm-control">
+            <label for="algorithm-select" class="select-label">Algorithm</label>
+            <select id="algorithm-select" class="algorithm-select">
+                <option value="bubble">Bubble Sort</option>
+                <option value="selection">Selection Sort</option>
+                <option value="insertion">Insertion Sort</option>
+            </select>
+        </div>
+        <button type="button" id="sort-btn" class="control-btn btn-primary">Start Sorting</button>
         <button type="button" id="generate-btn" class="control-btn btn-secondary">Generate Random Array</button>
         <button type="button" id="analyze-btn" class="control-btn btn-secondary">Analyze Array</button>
         <button type="button" id="sorted-btn" class="control-btn btn-secondary">Load Sorted Example</button>
