@@ -1,4 +1,4 @@
-const bars = [30, 70, 45, 90, 55];
+const bars = [5,5,5];
 
 function analyzeArray(arr) {
     const safeArr = Array.isArray(arr) ? arr : [];
