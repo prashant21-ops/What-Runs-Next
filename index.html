@@ -13,7 +13,8 @@
     <div class="array-container"></div>
 
     <div class="controls-panel" role="group" aria-label="Statistics Controls">
-        <button type="button" id="generate-btn" class="control-btn btn-primary">Generate Random Array</button>
+        <button type="button" id="sort-btn" class="control-btn btn-primary">Start Bubble Sort</button>
+        <button type="button" id="generate-btn" class="control-btn btn-secondary">Generate Random Array</button>
         <button type="button" id="analyze-btn" class="control-btn btn-secondary">Analyze Array</button>
         <button type="button" id="sorted-btn" class="control-btn btn-secondary">Load Sorted Example</button>
         <button type="button" id="reset-btn" class="control-btn btn-secondary btn-reset">Reset Statistics</button>
@@ -29,7 +30,7 @@
             <span class="stat-value" id="stat-comparisons">-</span>
         </div>
         <div class="stat-card">
-            <span class="stat-label">Out-of-Order Pairs</span>
+            <span class="stat-label" id="stat-swaps-label">Out-of-Order Pairs</span>
             <span class="stat-value" id="stat-swaps-needed">-</span>
         </div>
         <div class="stat-card">
