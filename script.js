@@ -5,6 +5,7 @@ const ALGORITHM_NAMES = {
     bubble: "Bubble Sort",
     selection: "Selection Sort",
     insertion: "Insertion Sort",
+    merge: "Merge Sort",
     linear: "Linear Search",
     binary: "Binary Search"
 };
@@ -520,6 +521,153 @@ async function insertionSort(arr, barElements, sortStats) {
     }
 }
 
+async function merge(arr, left, mid, right, barElements, sortStats) {
+    await waitWhilePaused();
+    if (stopRequested) {
+        return;
+    }
+
+    setActiveTracker("Merge Range", `[${left}..${mid}] + [${mid + 1}..${right}]`);
+
+    for (let idx = left; idx <= mid; idx++) {
+        barElements[idx].classList.add("left-subarray");
+    }
+    for (let idx = mid + 1; idx <= right; idx++) {
+        barElements[idx].classList.add("right-subarray");
+    }
+
+    await waitStepDelay();
+    if (stopRequested) {
+        return;
+    }
+
+    const leftArr = arr.slice(left, mid + 1);
+    const rightArr = arr.slice(mid + 1, right + 1);
+
+    let i = 0;
+    let j = 0;
+    let k = left;
+
+    while (i < leftArr.length && j < rightArr.length) {
+        await waitWhilePaused();
+        if (stopRequested) {
+            return;
+        }
+
+        const leftCompareBar = barElements[left + i];
+        const rightCompareBar = barElements[mid + 1 + j];
+
+        leftCompareBar.classList.add("comparing");
+        rightCompareBar.classList.add("comparing");
+
+        sortStats.comparisons++;
+        renderSortStats(sortStats);
+
+        await waitStepDelay();
+        if (stopRequested) {
+            return;
+        }
+
+        leftCompareBar.classList.remove("comparing");
+        rightCompareBar.classList.remove("comparing");
+
+        const targetBar = barElements[k];
+        targetBar.classList.add("writing");
+
+        if (leftArr[i] <= rightArr[j]) {
+            arr[k] = leftArr[i];
+            i++;
+        } else {
+            arr[k] = rightArr[j];
+            j++;
+        }
+
+        updateBarVisual(targetBar, arr[k]);
+        sortStats.operations++;
+        renderSortStats(sortStats);
+
+        await waitStepDelay();
+        if (stopRequested) {
+            return;
+        }
+
+        targetBar.classList.remove("writing");
+        k++;
+    }
+
+    while (i < leftArr.length) {
+        await waitWhilePaused();
+        if (stopRequested) {
+            return;
+        }
+
+        const targetBar = barElements[k];
+        targetBar.classList.add("writing");
+
+        arr[k] = leftArr[i];
+        updateBarVisual(targetBar, arr[k]);
+        sortStats.operations++;
+        renderSortStats(sortStats);
+
+        await waitStepDelay();
+        if (stopRequested) {
+            return;
+        }
+
+        targetBar.classList.remove("writing");
+        i++;
+        k++;
+    }
+
+    while (j < rightArr.length) {
+        await waitWhilePaused();
+        if (stopRequested) {
+            return;
+        }
+
+        const targetBar = barElements[k];
+        targetBar.classList.add("writing");
+
+        arr[k] = rightArr[j];
+        updateBarVisual(targetBar, arr[k]);
+        sortStats.operations++;
+        renderSortStats(sortStats);
+
+        await waitStepDelay();
+        if (stopRequested) {
+            return;
+        }
+
+        targetBar.classList.remove("writing");
+        j++;
+        k++;
+    }
+
+    for (let idx = left; idx <= right; idx++) {
+        barElements[idx].classList.remove("left-subarray", "right-subarray", "comparing", "writing");
+    }
+}
+
+async function mergeSort(arr, left, right, barElements, sortStats) {
+    if (stopRequested || left >= right) {
+        return;
+    }
+
+    const mid = Math.floor((left + right) / 2);
+
+    await mergeSort(arr, left, mid, barElements, sortStats);
+    if (stopRequested) {
+        return;
+    }
+
+    await mergeSort(arr, mid + 1, right, barElements, sortStats);
+    if (stopRequested) {
+        return;
+    }
+
+    await merge(arr, left, mid, right, barElements, sortStats);
+}
+
 async function linearSearch(arr, target, barElements, searchStats) {
     for (let i = 0; i < arr.length; i++) {
         await waitWhilePaused();
@@ -628,11 +776,18 @@ async function runSorting(algorithmKey) {
     setExecutionStatus("Sorting", "status-sorting");
     setActiveTracker(null, null);
 
+    let operationLabel = "Swaps";
+    if (algorithmKey === "insertion") {
+        operationLabel = "Shifts";
+    } else if (algorithmKey === "merge") {
+        operationLabel = "Writes";
+    }
+
     const sortStats = {
         arraySize: currentArray.length,
         comparisons: 0,
         operations: 0,
-        operationLabel: algorithmKey === "insertion" ? "Shifts" : "Swaps",
+        operationLabel: operationLabel,
         isSorted: false
     };
 
@@ -647,6 +802,8 @@ async function runSorting(algorithmKey) {
             await selectionSort(currentArray, barElements, sortStats);
         } else if (algorithmKey === "insertion") {
             await insertionSort(currentArray, barElements, sortStats);
+        } else if (algorithmKey === "merge") {
+            await mergeSort(currentArray, 0, currentArray.length - 1, barElements, sortStats);
         }
 
         if (stopRequested) {
@@ -654,7 +811,14 @@ async function runSorting(algorithmKey) {
         }
 
         for (let k = 0; k < barElements.length; k++) {
-            barElements[k].classList.remove("comparing", "swapping", "minimum");
+            barElements[k].classList.remove(
+                "comparing",
+                "swapping",
+                "minimum",
+                "left-subarray",
+                "right-subarray",
+                "writing"
+            );
             barElements[k].classList.add("sorted");
         }
 
