@@ -161,6 +161,18 @@ h1 {
     color: #f87171;
 }
 
+.interaction-counter {
+    margin: 18px auto 0;
+    font-size: 14px;
+    color: #a8a8a8;
+    letter-spacing: 0.5px;
+}
+
+#interaction-count {
+    color: #fff6e5;
+    font-weight: 700;
+}
+
 /* Tablet: 601px – 1024px */
 @media (max-width: 1024px) {
     h1 {
