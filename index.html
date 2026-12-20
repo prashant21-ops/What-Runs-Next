@@ -10,14 +10,41 @@
     <h1>What Runs Next</h1>
     <p class="tagline">Predict. Visualize. Understand.</p>
 
+    <div class="status-bar" aria-live="polite">
+        <span class="status-title">Execution Status:</span>
+        <span id="execution-status" class="status-badge status-idle">Idle</span>
+    </div>
+
     <div class="array-container"></div>
 
-    <div class="controls-panel" role="group" aria-label="Statistics Controls">
+    <div class="controls-panel" role="group" aria-label="Array and Sorting Controls">
         <button type="button" id="sort-btn" class="control-btn btn-primary">Start Bubble Sort</button>
         <button type="button" id="generate-btn" class="control-btn btn-secondary">Generate Random Array</button>
         <button type="button" id="analyze-btn" class="control-btn btn-secondary">Analyze Array</button>
         <button type="button" id="sorted-btn" class="control-btn btn-secondary">Load Sorted Example</button>
         <button type="button" id="reset-btn" class="control-btn btn-secondary btn-reset">Reset Statistics</button>
+    </div>
+
+    <div class="playback-panel" role="group" aria-label="Playback and Speed Controls">
+        <div class="playback-buttons">
+            <button type="button" id="pause-btn" class="control-btn btn-secondary" disabled>Pause</button>
+            <button type="button" id="resume-btn" class="control-btn btn-secondary" disabled>Resume</button>
+            <button type="button" id="stop-btn" class="control-btn btn-secondary btn-reset" disabled>Stop &amp; Restore</button>
+        </div>
+
+        <div class="speed-control">
+            <label for="speed-slider" class="speed-label">
+                Step Delay (ms): <span id="speed-value">500</span>ms
+            </label>
+            <input
+                type="range"
+                id="speed-slider"
+                min="100"
+                max="1000"
+                step="100"
+                value="500"
+            >
+        </div>
     </div>
 
     <section class="stats-panel" aria-label="Array Statistics">

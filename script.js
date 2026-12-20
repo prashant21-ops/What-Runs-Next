@@ -1,14 +1,19 @@
 const bars = [30, 70, 45, 90, 55];
 const sortedBars = [10, 20, 30, 40, 50];
-const STEPDELAYMS = 500;
 
 
 let currentArray = [...bars];
 let interactionCount = 0;
+let animationDelay = 500;
+
+
 let isSorting = false;
+let isPaused = false;
+let stopRequested = false;
 
 
 const arrayContainer = document.querySelector(".array-container");
+const executionStatusEl = document.getElementById("execution-status");
 const arraySizeEl = document.getElementById("stat-array-size");
 const comparisonsEl = document.getElementById("stat-comparisons");
 const swapsLabelEl = document.getElementById("stat-swaps-label");
@@ -23,17 +28,63 @@ const generateBtn = document.getElementById("generate-btn");
 const analyzeBtn = document.getElementById("analyze-btn");
 const sortedBtn = document.getElementById("sorted-btn");
 const resetBtn = document.getElementById("reset-btn");
+const pauseBtn = document.getElementById("pause-btn");
+const resumeBtn = document.getElementById("resume-btn");
+const stopBtn = document.getElementById("stop-btn");
+const speedSlider = document.getElementById("speed-slider");
+const speedValueEl = document.getElementById("speed-value");
 
 function delay(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function setControlsDisabled(disabled) {
-    sortBtn.disabled = disabled;
-    generateBtn.disabled = disabled;
-    analyzeBtn.disabled = disabled;
-    sortedBtn.disabled = disabled;
-    resetBtn.disabled = disabled;
+async function waitWhilePaused() {
+    while (isPaused && !stopRequested) {
+        await delay(50);
+    }
+}
+
+
+async function waitStepDelay() {
+    let elapsed = 0;
+    const checkInterval = 50;
+
+    while (elapsed < animationDelay) {
+        if (stopRequested) {
+            return;
+        }
+        await waitWhilePaused();
+        if (stopRequested) {
+            return;
+        }
+        const waitTime = Math.min(checkInterval, animationDelay - elapsed);
+        await delay(waitTime);
+        elapsed += waitTime;
+    }
+
+    await waitWhilePaused();
+}
+
+function setExecutionStatus(label, statusClass) {
+    executionStatusEl.textContent = label;
+    executionStatusEl.className = `status-badge ${statusClass}`;
+}
+
+function updateControlStates() {
+    
+    sortBtn.disabled = isSorting;
+    generateBtn.disabled = isSorting;
+    analyzeBtn.disabled = isSorting;
+    sortedBtn.disabled = isSorting;
+    resetBtn.disabled = isSorting;
+
+    
+    pauseBtn.disabled = !isSorting || isPaused || stopRequested;
+    resumeBtn.disabled = !isSorting || !isPaused || stopRequested;
+    stopBtn.disabled = !isSorting || stopRequested;
+
+   
+    speedSlider.disabled = false;
 }
 
 function generateRandomArray(size, min, max) {
@@ -94,15 +145,15 @@ function analyzeArray(arr) {
     }
 
     for (let i = 0; i < safeArr.length - 1; i++) {
-        const leftvalue = safeArr[i];
-        const rightvalue = safeArr[i + 1];
+        const l = safeArr[i];
+        const r = safeArr[i + 1];
 
         stats.comparisons++;
 
-        if (leftvalue > rightvalue) {
+        if (l > r) {
             stats.swapsNeeded++;
             stats.isSorted = false;
-        } else if (leftvalue === rightvalue) {
+        } else if (l === r) {
             stats.equalPairs++;
         }
     }
@@ -136,13 +187,30 @@ function renderSortStats(sortStats) {
     sortedEl.classList.toggle("status-unsorted", !sortStats.isSorted);
 }
 
+function clearStatsDisplay() {
+    swapsLabelEl.textContent = "Out-of-Order Pairs";
+    arraySizeEl.textContent = "-";
+    comparisonsEl.textContent = "-";
+    swapsNeededEl.textContent = "-";
+    equalPairsEl.textContent = "-";
+    sortedEl.textContent = "-";
+
+    sortedEl.classList.remove("status-sorted", "status-unsorted");
+}
+
 async function bubbleSort(arr) {
     if (isSorting || !Array.isArray(arr)) {
         return;
     }
 
+
+    const originalArray = [...arr];
+
     isSorting = true;
-    setControlsDisabled(true);
+    isPaused = false;
+    stopRequested = false;
+    updateControlStates();
+    setExecutionStatus("Sorting", "status-sorting");
 
     const sortStats = {
         arraySize: arr.length,
@@ -152,7 +220,6 @@ async function bubbleSort(arr) {
     };
 
     try {
-
         renderBars(arr);
         const barElements = arrayContainer.querySelectorAll(".array-bar");
         renderSortStats(sortStats);
@@ -163,17 +230,25 @@ async function bubbleSort(arr) {
             let swapped = false;
 
             for (let j = 0; j < n - 1 - i; j++) {
+                await waitWhilePaused();
+                if (stopRequested) {
+                    return;
+                }
+
                 const leftBar = barElements[j];
                 const rightBar = barElements[j + 1];
 
-                // Highlight pair before comparing
+                
                 leftBar.classList.add("comparing");
                 rightBar.classList.add("comparing");
 
                 sortStats.comparisons++;
                 renderSortStats(sortStats);
 
-                await delay(STEP_DELAY_MS);
+                await waitStepDelay();
+                if (stopRequested) {
+                    return;
+                }
 
                 if (arr[j] > arr[j + 1]) {
                     swapped = true;
@@ -183,19 +258,22 @@ async function bubbleSort(arr) {
                     leftBar.classList.add("swapping");
                     rightBar.classList.add("swapping");
 
-                  
+                    
                     const temp = arr[j];
                     arr[j] = arr[j + 1];
                     arr[j + 1] = temp;
 
-                    
+                   
                     updateBarVisual(leftBar, arr[j]);
                     updateBarVisual(rightBar, arr[j + 1]);
 
                     sortStats.swaps++;
                     renderSortStats(sortStats);
 
-                    await delay(STEP_DELAY_MS);
+                    await waitStepDelay();
+                    if (stopRequested) {
+                        return;
+                    }
 
                     leftBar.classList.remove("swapping");
                     rightBar.classList.remove("swapping");
@@ -205,16 +283,20 @@ async function bubbleSort(arr) {
                 }
             }
 
-       
+         
             barElements[n - 1 - i].classList.add("sorted");
 
-          
+            
             if (!swapped) {
                 break;
             }
         }
 
-       
+        if (stopRequested) {
+            return;
+        }
+
+        
         for (let k = 0; k < barElements.length; k++) {
             barElements[k].classList.remove("comparing", "swapping");
             barElements[k].classList.add("sorted");
@@ -222,9 +304,23 @@ async function bubbleSort(arr) {
 
         sortStats.isSorted = true;
         renderSortStats(sortStats);
+        setExecutionStatus("Completed", "status-completed");
     } finally {
+        const wasStopped = stopRequested;
+
         isSorting = false;
-        setControlsDisabled(false);
+        isPaused = false;
+        stopRequested = false;
+
+        if (wasStopped) {
+            
+            currentArray = [...originalArray];
+            renderBars(currentArray);
+            clearStatsDisplay();
+            setExecutionStatus("Idle", "status-idle");
+        }
+
+        updateControlStates();
     }
 }
 
@@ -241,6 +337,42 @@ async function handleSort() {
     await bubbleSort(currentArray);
 }
 
+function handlePause() {
+    if (!isSorting || isPaused || stopRequested) {
+        return;
+    }
+    isPaused = true;
+    setExecutionStatus("Paused", "status-paused");
+    updateControlStates();
+    incrementInteraction();
+}
+
+function handleResume() {
+    if (!isSorting || !isPaused || stopRequested) {
+        return;
+    }
+    isPaused = false;
+    setExecutionStatus("Sorting", "status-sorting");
+    updateControlStates();
+    incrementInteraction();
+}
+
+function handleStop() {
+    if (!isSorting || stopRequested) {
+        return;
+    }
+    stopRequested = true;
+    isPaused = false; 
+    setExecutionStatus("Stopping", "status-stopping");
+    updateControlStates();
+    incrementInteraction();
+}
+
+function handleSpeedChange() {
+    animationDelay = Number(speedSlider.value);
+    speedValueEl.textContent = animationDelay;
+}
+
 function handleGenerate() {
     if (isSorting) {
         return;
@@ -250,6 +382,7 @@ function handleGenerate() {
     renderBars(currentArray);
     const stats = analyzeArray(currentArray);
     renderStats(stats);
+    setExecutionStatus("Idle", "status-idle");
     incrementInteraction();
 }
 
@@ -270,6 +403,7 @@ function handleSortedExample() {
     renderBars(currentArray);
     const stats = analyzeArray(currentArray);
     renderStats(stats);
+    setExecutionStatus("Idle", "status-idle");
     incrementInteraction();
 }
 
@@ -277,19 +411,17 @@ function handleReset() {
     if (isSorting) {
         return;
     }
-    swapsLabelEl.textContent = "Out-of-Order Pairs";
-    arraySizeEl.textContent = "-";
-    comparisonsEl.textContent = "-";
-    swapsNeededEl.textContent = "-";
-    equalPairsEl.textContent = "-";
-    sortedEl.textContent = "-";
-
-    sortedEl.classList.remove("status-sorted", "status-unsorted");
+    clearStatsDisplay();
+    setExecutionStatus("Idle", "status-idle");
     incrementInteraction();
 }
 
 
 sortBtn.addEventListener("click", handleSort);
+pauseBtn.addEventListener("click", handlePause);
+resumeBtn.addEventListener("click", handleResume);
+stopBtn.addEventListener("click", handleStop);
+speedSlider.addEventListener("input", handleSpeedChange);
 generateBtn.addEventListener("click", handleGenerate);
 analyzeBtn.addEventListener("click", handleAnalyze);
 sortedBtn.addEventListener("click", handleSortedExample);
@@ -297,3 +429,4 @@ resetBtn.addEventListener("click", handleReset);
 
 
 renderBars(currentArray);
+updateControlStates();
