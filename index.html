@@ -60,6 +60,10 @@
         <div class="array-container size-xs"></div>
     </div>
 
+    <p id="operation-description" class="operation-description" aria-live="polite">
+        Ready — select an algorithm to begin.
+    </p>
+
     <div class="controls-panel" role="group" aria-label="Algorithm and Array Controls">
         <div class="algorithm-control">
             <label for="algorithm-select" class="select-label">Algorithm</label>
@@ -94,23 +98,29 @@
 
     <div class="playback-panel" role="group" aria-label="Playback and Speed Controls">
         <div class="playback-buttons">
+            <button type="button" id="prev-step-btn" class="control-btn btn-secondary" disabled>Previous Step</button>
+            <button type="button" id="next-step-btn" class="control-btn btn-secondary">Next Step</button>
+            <button type="button" id="play-btn" class="control-btn btn-secondary">Play</button>
             <button type="button" id="pause-btn" class="control-btn btn-secondary" disabled>Pause</button>
-            <button type="button" id="resume-btn" class="control-btn btn-secondary" disabled>Resume</button>
             <button type="button" id="stop-btn" class="control-btn btn-secondary btn-reset" disabled>Stop &amp; Restore</button>
         </div>
 
-        <div class="speed-control">
-            <label for="speed-slider" class="speed-label">
-                Step Delay (ms): <span id="speed-value">500</span>ms
-            </label>
-            <input
-                type="range"
-                id="speed-slider"
-                min="100"
-                max="1000"
-                step="100"
-                value="500"
-            >
+        <div class="playback-meta">
+            <span id="step-indicator" class="step-indicator" aria-live="polite">Step 0 / 0</span>
+
+            <div class="speed-control">
+                <label for="speed-slider" class="speed-label">
+                    Step Delay (ms): <span id="speed-value">500</span>ms
+                </label>
+                <input
+                    type="range"
+                    id="speed-slider"
+                    min="100"
+                    max="1000"
+                    step="100"
+                    value="500"
+                >
+            </div>
         </div>
     </div>
 
