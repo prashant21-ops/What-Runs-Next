@@ -5,6 +5,7 @@ const MIN_ARRAY_SIZE = 1;
 const MAX_ARRAY_SIZE = 30;
 const MIN_ELEMENT_VALUE = 1;
 const MAX_ELEMENT_VALUE = 100;
+const DEFAULT_OPERATION_MESSAGE = "Ready — select an algorithm to begin.";
 
 const ALGORITHM_NAMES = {
     bubble: "Bubble Sort",
@@ -22,8 +23,14 @@ let interactionCount = 0;
 let animationDelay = 500;
 let currentMaxVal = 1;
 
+let executionSteps = [];
+let currentStepIndex = 0;
+let historyOriginalArray = null;
+let playbackSessionId = 0;
+
 let isRunning = false;
 let isPaused = false;
+let isPlayingSteps = false;
 let stopRequested = false;
 
 const arrayContainer = document.querySelector(".array-container");
@@ -33,6 +40,8 @@ const activeTrackerEl = document.getElementById("active-tracker");
 const trackerLabelEl = document.getElementById("tracker-label");
 const trackerValueEl = document.getElementById("tracker-value");
 const feedbackMessageEl = document.getElementById("feedback-message");
+const operationDescriptionEl = document.getElementById("operation-description");
+const stepIndicatorEl = document.getElementById("step-indicator");
 const arraySizeEl = document.getElementById("stat-array-size");
 const comparisonsEl = document.getElementById("stat-comparisons");
 const swapsLabelEl = document.getElementById("stat-swaps-label");
@@ -55,14 +64,20 @@ const generateBtn = document.getElementById("generate-btn");
 const analyzeBtn = document.getElementById("analyze-btn");
 const sortedBtn = document.getElementById("sorted-btn");
 const resetBtn = document.getElementById("reset-btn");
+const prevStepBtn = document.getElementById("prev-step-btn");
+const nextStepBtn = document.getElementById("next-step-btn");
+const playBtn = document.getElementById("play-btn");
 const pauseBtn = document.getElementById("pause-btn");
-const resumeBtn = document.getElementById("resume-btn");
 const stopBtn = document.getElementById("stop-btn");
 const speedSlider = document.getElementById("speed-slider");
 const speedValueEl = document.getElementById("speed-value");
 
 function isSearchAlgorithm(algorithmKey) {
     return algorithmKey === "linear" || algorithmKey === "binary";
+}
+
+function isStepHistoryAlgorithm(algorithmKey) {
+    return algorithmKey === "bubble";
 }
 
 function isArraySorted(arr) {
@@ -84,24 +99,28 @@ async function waitWhilePaused() {
     }
 }
 
-async function waitStepDelay() {
+async function waitStepDelay(exitOnPause = false) {
     let elapsed = 0;
     const checkInterval = 50;
 
     while (elapsed < animationDelay) {
-        if (stopRequested) {
+        if (stopRequested || (exitOnPause && isPaused)) {
             return;
         }
-        await waitWhilePaused();
-        if (stopRequested) {
-            return;
+        if (!exitOnPause) {
+            await waitWhilePaused();
+            if (stopRequested) {
+                return;
+            }
         }
         const waitTime = Math.min(checkInterval, animationDelay - elapsed);
         await delay(waitTime);
         elapsed += waitTime;
     }
 
-    await waitWhilePaused();
+    if (!exitOnPause) {
+        await waitWhilePaused();
+    }
 }
 
 function setExecutionStatus(label, statusClass) {
@@ -119,6 +138,21 @@ function setActiveTracker(label, value) {
     activeTrackerEl.hidden = false;
 }
 
+function setOperationDescription(message) {
+    if (!message) {
+        operationDescriptionEl.textContent = DEFAULT_OPERATION_MESSAGE;
+        operationDescriptionEl.classList.add("is-muted");
+        return;
+    }
+    operationDescriptionEl.textContent = message;
+    operationDescriptionEl.classList.remove("is-muted");
+}
+
+function updateStepIndicator() {
+    const total = executionSteps.length > 0 ? executionSteps.length - 1 : 0;
+    stepIndicatorEl.textContent = `Step ${currentStepIndex} / ${total}`;
+}
+
 function showFeedback(message) {
     feedbackMessageEl.textContent = message;
     feedbackMessageEl.hidden = false;
@@ -127,6 +161,30 @@ function showFeedback(message) {
 function clearFeedback() {
     feedbackMessageEl.textContent = "";
     feedbackMessageEl.hidden = true;
+}
+
+function clearExecutionHistory() {
+    playbackSessionId++;
+    executionSteps = [];
+    currentStepIndex = 0;
+    historyOriginalArray = null;
+    isPlayingSteps = false;
+    setOperationDescription("");
+    updateStepIndicator();
+}
+
+function restoreFromExecutionHistory() {
+    const restored = historyOriginalArray ? [...historyOriginalArray] : [...currentArray];
+    clearExecutionHistory();
+    isRunning = false;
+    isPaused = false;
+    stopRequested = false;
+    currentArray = restored;
+    renderBars(currentArray);
+    clearStatsDisplay();
+    setActiveTracker(null, null);
+    setExecutionStatus("Idle", "status-idle");
+    updateControlStates();
 }
 
 function updateSelectedAlgorithmDisplay() {
@@ -138,6 +196,11 @@ function updateSelectedAlgorithmDisplay() {
 }
 
 function updateControlStates() {
+    const stepMode = isStepHistoryAlgorithm(algorithmSelect.value);
+    const hasHistory = executionSteps.length > 0;
+    const atStart = !hasHistory || currentStepIndex <= 0;
+    const atEnd = hasHistory && currentStepIndex >= executionSteps.length - 1;
+
     customArrayInput.disabled = isRunning;
     loadArrayBtn.disabled = isRunning;
     arraySizeSlider.disabled = isRunning;
@@ -149,9 +212,25 @@ function updateControlStates() {
     sortedBtn.disabled = isRunning;
     resetBtn.disabled = isRunning;
 
-    pauseBtn.disabled = !isRunning || isPaused || stopRequested;
-    resumeBtn.disabled = !isRunning || !isPaused || stopRequested;
-    stopBtn.disabled = !isRunning || stopRequested;
+    if (stepMode) {
+        prevStepBtn.disabled = isPlayingSteps || stopRequested || atStart;
+        nextStepBtn.disabled =
+            isPlayingSteps ||
+            stopRequested ||
+            (hasHistory ? atEnd : currentArray.length === 0);
+        playBtn.disabled =
+            isPlayingSteps ||
+            stopRequested ||
+            (hasHistory ? atEnd : currentArray.length === 0);
+        pauseBtn.disabled = !isPlayingSteps || stopRequested;
+        stopBtn.disabled = (!isPlayingSteps && !hasHistory) || stopRequested;
+    } else {
+        prevStepBtn.disabled = true;
+        nextStepBtn.disabled = true;
+        playBtn.disabled = !isRunning || !isPaused || stopRequested;
+        pauseBtn.disabled = !isRunning || isPaused || stopRequested;
+        stopBtn.disabled = !isRunning || stopRequested;
+    }
 
     speedSlider.disabled = false;
 }
@@ -178,8 +257,9 @@ function getContainerDensityClass(length) {
 
 function calculateBarHeight(value, maxVal) {
     const safeMax = maxVal > 0 ? maxVal : 1;
-    const scaled = Math.round((value / safeMax) * 195);
-    return `${Math.max(scaled, 18)}px`;
+    const scaled = (value / safeMax) * 195;
+
+    return `${Math.max(scaled, 1)}px`;
 }
 
 function generateRandomArray(size, min, max) {
@@ -374,6 +454,7 @@ function clearStatsDisplay() {
 }
 
 function updateArrayDisplay(arr) {
+    clearExecutionHistory();
     currentArray = [...arr];
     if (currentArray.length > 0) {
         syncArraySizeControl(currentArray.length);
@@ -383,71 +464,241 @@ function updateArrayDisplay(arr) {
     renderStats(stats);
     setActiveTracker(null, null);
     setExecutionStatus("Idle", "status-idle");
+    updateControlStates();
 }
 
-async function bubbleSort(arr, barElements, sortStats) {
-    const n = arr.length;
+function generateBubbleSortSteps(arr) {
+    const working = [...arr];
+    const n = working.length;
+    const steps = [];
+    const sortedIndices = [];
+    let comparisons = 0;
+    let swaps = 0;
+
+    steps.push({
+        array: [...working],
+        type: "init",
+        indices: [],
+        comparisons: 0,
+        swaps: 0,
+        sortedIndices: [],
+        message: "Initial array ready for Bubble Sort."
+    });
 
     for (let i = 0; i < n - 1; i++) {
         let swapped = false;
 
         for (let j = 0; j < n - 1 - i; j++) {
-            await waitWhilePaused();
-            if (stopRequested) {
-                return;
-            }
+            const leftVal = working[j];
+            const rightVal = working[j + 1];
+            const needsSwap = leftVal > rightVal;
 
-            const leftBar = barElements[j];
-            const rightBar = barElements[j + 1];
+            comparisons++;
 
-            leftBar.classList.add("comparing");
-            rightBar.classList.add("comparing");
+            steps.push({
+                array: [...working],
+                type: "compare",
+                indices: [j, j + 1],
+                comparisons: comparisons,
+                swaps: swaps,
+                sortedIndices: [...sortedIndices],
+                message: needsSwap
+                    ? `Comparing ${leftVal} and ${rightVal}. Since ${leftVal} > ${rightVal}, a swap is required.`
+                    : `Comparing ${leftVal} and ${rightVal}. Since ${leftVal} <= ${rightVal}, no swap is required.`
+            });
 
-            sortStats.comparisons++;
-            renderSortStats(sortStats);
-
-            await waitStepDelay();
-            if (stopRequested) {
-                return;
-            }
-
-            if (arr[j] > arr[j + 1]) {
+            if (needsSwap) {
+                const temp = working[j];
+                working[j] = working[j + 1];
+                working[j + 1] = temp;
+                swaps++;
                 swapped = true;
 
-                leftBar.classList.remove("comparing");
-                rightBar.classList.remove("comparing");
-                leftBar.classList.add("swapping");
-                rightBar.classList.add("swapping");
-
-                const temp = arr[j];
-                arr[j] = arr[j + 1];
-                arr[j + 1] = temp;
-
-                updateBarVisual(leftBar, arr[j]);
-                updateBarVisual(rightBar, arr[j + 1]);
-
-                sortStats.operations++;
-                renderSortStats(sortStats);
-
-                await waitStepDelay();
-                if (stopRequested) {
-                    return;
-                }
-
-                leftBar.classList.remove("swapping");
-                rightBar.classList.remove("swapping");
-            } else {
-                leftBar.classList.remove("comparing");
-                rightBar.classList.remove("comparing");
+                steps.push({
+                    array: [...working],
+                    type: "swap",
+                    indices: [j, j + 1],
+                    comparisons: comparisons,
+                    swaps: swaps,
+                    sortedIndices: [...sortedIndices],
+                    message: `Swapped ${leftVal} and ${rightVal}.`
+                });
             }
         }
 
-        barElements[n - 1 - i].classList.add("sorted");
+        sortedIndices.push(n - 1 - i);
 
         if (!swapped) {
             break;
         }
     }
+
+    const allSorted = [];
+    for (let k = 0; k < n; k++) {
+        allSorted.push(k);
+    }
+
+    steps.push({
+        array: [...working],
+        type: "complete",
+        indices: [],
+        comparisons: comparisons,
+        swaps: swaps,
+        sortedIndices: allSorted,
+        message: "Bubble Sort completed. All elements are in sorted order."
+    });
+
+    return steps;
+}
+
+function renderStep(step) {
+    if (!step) {
+        return;
+    }
+
+    renderBars(step.array);
+    const barElements = arrayContainer.querySelectorAll(".array-bar");
+
+    for (let i = 0; i < step.sortedIndices.length; i++) {
+        const idx = step.sortedIndices[i];
+        if (barElements[idx]) {
+            barElements[idx].classList.add("sorted");
+        }
+    }
+
+    if (step.type === "compare") {
+        for (let i = 0; i < step.indices.length; i++) {
+            const idx = step.indices[i];
+            if (barElements[idx]) {
+                barElements[idx].classList.add("comparing");
+            }
+        }
+    } else if (step.type === "swap") {
+        for (let i = 0; i < step.indices.length; i++) {
+            const idx = step.indices[i];
+            if (barElements[idx]) {
+                barElements[idx].classList.add("swapping");
+            }
+        }
+    }
+
+    renderSortStats({
+        arraySize: step.array.length,
+        comparisons: step.comparisons,
+        operations: step.swaps,
+        operationLabel: "Swaps",
+        isSorted: step.type === "complete"
+    });
+
+    setOperationDescription(step.message);
+    updateStepIndicator();
+}
+
+async function playSteps() {
+    if (isPlayingSteps || executionSteps.length === 0) {
+        return;
+    }
+
+    if (currentStepIndex >= executionSteps.length - 1) {
+        return;
+    }
+
+    const sessionId = ++playbackSessionId;
+    isRunning = true;
+    isPlayingSteps = true;
+    isPaused = false;
+    stopRequested = false;
+
+    setExecutionStatus("Sorting", "status-sorting");
+    updateControlStates();
+
+    try {
+        while (currentStepIndex < executionSteps.length - 1) {
+            await waitStepDelay(true);
+
+            if (sessionId !== playbackSessionId || stopRequested || isPaused) {
+                return;
+            }
+
+            currentStepIndex++;
+            renderStep(executionSteps[currentStepIndex]);
+        }
+
+        if (sessionId === playbackSessionId && !stopRequested && !isPaused) {
+            currentArray = [...executionSteps[currentStepIndex].array];
+            isRunning = false;
+            isPaused = false;
+            setExecutionStatus("Completed", "status-completed");
+        }
+    } finally {
+        if (sessionId === playbackSessionId) {
+            const wasStopped = stopRequested;
+            isPlayingSteps = false;
+
+            if (wasStopped) {
+                restoreFromExecutionHistory();
+            } else {
+                updateControlStates();
+            }
+        }
+    }
+}
+
+function handleNextStep() {
+    if (!isStepHistoryAlgorithm(algorithmSelect.value) || isPlayingSteps || stopRequested) {
+        return;
+    }
+
+    clearFeedback();
+
+    if (executionSteps.length === 0) {
+        if (currentArray.length === 0) {
+            return;
+        }
+        historyOriginalArray = [...currentArray];
+        executionSteps = generateBubbleSortSteps(currentArray);
+        currentStepIndex = executionSteps.length > 1 ? 1 : 0;
+    } else {
+        if (currentStepIndex >= executionSteps.length - 1) {
+            return;
+        }
+        currentStepIndex++;
+    }
+
+    renderStep(executionSteps[currentStepIndex]);
+
+    if (currentStepIndex >= executionSteps.length - 1) {
+        currentArray = [...executionSteps[currentStepIndex].array];
+        isRunning = false;
+        isPaused = false;
+        setExecutionStatus("Completed", "status-completed");
+    } else {
+        isRunning = true;
+        isPaused = true;
+        setExecutionStatus("Paused", "status-paused");
+    }
+
+    updateControlStates();
+    incrementInteraction();
+}
+
+function handlePreviousStep() {
+    if (!isStepHistoryAlgorithm(algorithmSelect.value) || isPlayingSteps || stopRequested) {
+        return;
+    }
+
+    if (executionSteps.length === 0 || currentStepIndex <= 0) {
+        return;
+    }
+
+    currentStepIndex--;
+    renderStep(executionSteps[currentStepIndex]);
+
+    isRunning = true;
+    isPaused = true;
+    setExecutionStatus("Paused", "status-paused");
+    updateControlStates();
+    incrementInteraction();
 }
 
 async function selectionSort(arr, barElements, sortStats) {
@@ -1009,6 +1260,7 @@ async function runSorting(algorithmKey) {
     isPaused = false;
     stopRequested = false;
     clearFeedback();
+    setOperationDescription(`Running ${ALGORITHM_NAMES[algorithmKey]}...`);
     updateControlStates();
     setExecutionStatus("Sorting", "status-sorting");
     setActiveTracker(null, null);
@@ -1033,9 +1285,7 @@ async function runSorting(algorithmKey) {
         const barElements = arrayContainer.querySelectorAll(".array-bar");
         renderSortStats(sortStats);
 
-        if (algorithmKey === "bubble") {
-            await bubbleSort(currentArray, barElements, sortStats);
-        } else if (algorithmKey === "selection") {
+        if (algorithmKey === "selection") {
             await selectionSort(currentArray, barElements, sortStats);
         } else if (algorithmKey === "insertion") {
             await insertionSort(currentArray, barElements, sortStats);
@@ -1066,6 +1316,7 @@ async function runSorting(algorithmKey) {
         sortStats.isSorted = true;
         renderSortStats(sortStats);
         setActiveTracker(null, null);
+        setOperationDescription(`${ALGORITHM_NAMES[algorithmKey]} completed.`);
         setExecutionStatus("Completed", "status-completed");
     } finally {
         const wasStopped = stopRequested;
@@ -1078,6 +1329,7 @@ async function runSorting(algorithmKey) {
             currentArray = [...originalArray];
             renderBars(currentArray);
             clearStatsDisplay();
+            setOperationDescription("");
             setActiveTracker(null, null);
             setExecutionStatus("Idle", "status-idle");
         }
@@ -1097,6 +1349,7 @@ async function runSearching(algorithmKey, target) {
     isPaused = false;
     stopRequested = false;
     clearFeedback();
+    setOperationDescription(`Running ${ALGORITHM_NAMES[algorithmKey]} for target ${target}...`);
     updateControlStates();
     setExecutionStatus("Searching", "status-sorting");
     setActiveTracker(null, null);
@@ -1134,8 +1387,10 @@ async function runSearching(algorithmKey, target) {
         setActiveTracker(null, null);
 
         if (searchStats.found) {
+            setOperationDescription(`Target ${target} found at index ${foundIndex}.`);
             setExecutionStatus("Target Found", "status-completed");
         } else {
+            setOperationDescription(`Target ${target} was not found in the array.`);
             setExecutionStatus("Not Found", "status-not-found");
         }
     } finally {
@@ -1149,6 +1404,7 @@ async function runSearching(algorithmKey, target) {
         if (wasStopped) {
             renderBars(currentArray);
             clearStatsDisplay();
+            setOperationDescription("");
             setActiveTracker(null, null);
             setExecutionStatus("Idle", "status-idle");
         }
@@ -1188,12 +1444,26 @@ function handleArraySizeChange() {
 }
 
 async function handleSort() {
-    if (isRunning) {
+    if (isRunning || isPlayingSteps) {
         return;
     }
 
     clearFeedback();
     const algorithmKey = algorithmSelect.value;
+
+    if (isStepHistoryAlgorithm(algorithmKey)) {
+        if (currentArray.length === 0) {
+            return;
+        }
+        clearExecutionHistory();
+        historyOriginalArray = [...currentArray];
+        executionSteps = generateBubbleSortSteps(currentArray);
+        currentStepIndex = 0;
+        renderStep(executionSteps[0]);
+        incrementInteraction();
+        await playSteps();
+        return;
+    }
 
     if (isSearchAlgorithm(algorithmKey)) {
         const rawTarget = targetInput.value.trim();
@@ -1221,11 +1491,67 @@ function handleAlgorithmChange() {
     if (isRunning) {
         return;
     }
+
     clearFeedback();
+    clearExecutionHistory();
     updateSelectedAlgorithmDisplay();
+    clearStatsDisplay();
+    renderBars(currentArray);
+    setActiveTracker(null, null);
+    setExecutionStatus("Idle", "status-idle");
+    updateControlStates();
+}
+
+async function handlePlay() {
+    if (stopRequested) {
+        return;
+    }
+
+    const algorithmKey = algorithmSelect.value;
+
+    if (isStepHistoryAlgorithm(algorithmKey)) {
+        if (isPlayingSteps) {
+            return;
+        }
+
+        clearFeedback();
+
+        if (executionSteps.length === 0) {
+            if (currentArray.length === 0) {
+                return;
+            }
+            historyOriginalArray = [...currentArray];
+            executionSteps = generateBubbleSortSteps(currentArray);
+            currentStepIndex = 0;
+            renderStep(executionSteps[0]);
+        }
+
+        if (currentStepIndex >= executionSteps.length - 1) {
+            return;
+        }
+
+        incrementInteraction();
+        await playSteps();
+        return;
+    }
+
+    handleResume();
 }
 
 function handlePause() {
+    if (isStepHistoryAlgorithm(algorithmSelect.value)) {
+        if (!isPlayingSteps || stopRequested) {
+            return;
+        }
+        playbackSessionId++;
+        isPlayingSteps = false;
+        isPaused = true;
+        setExecutionStatus("Paused", "status-paused");
+        updateControlStates();
+        incrementInteraction();
+        return;
+    }
+
     if (!isRunning || isPaused || stopRequested) {
         return;
     }
@@ -1247,9 +1573,32 @@ function handleResume() {
 }
 
 function handleStop() {
-    if (!isRunning || stopRequested) {
+    if (stopRequested) {
         return;
     }
+
+    if (isStepHistoryAlgorithm(algorithmSelect.value)) {
+        if (!isPlayingSteps && executionSteps.length === 0) {
+            return;
+        }
+
+        incrementInteraction();
+
+        if (isPlayingSteps) {
+            stopRequested = true;
+            isPaused = false;
+            setExecutionStatus("Stopping", "status-stopping");
+            updateControlStates();
+        } else {
+            restoreFromExecutionHistory();
+        }
+        return;
+    }
+
+    if (!isRunning) {
+        return;
+    }
+
     stopRequested = true;
     isPaused = false;
     setExecutionStatus("Stopping", "status-stopping");
@@ -1296,9 +1645,11 @@ function handleReset() {
         return;
     }
     clearFeedback();
+    clearExecutionHistory();
     clearStatsDisplay();
     setActiveTracker(null, null);
     setExecutionStatus("Idle", "status-idle");
+    updateControlStates();
     incrementInteraction();
 }
 
@@ -1311,8 +1662,10 @@ customArrayInput.addEventListener("keydown", function (event) {
 arraySizeSlider.addEventListener("input", handleArraySizeChange);
 algorithmSelect.addEventListener("change", handleAlgorithmChange);
 sortBtn.addEventListener("click", handleSort);
+prevStepBtn.addEventListener("click", handlePreviousStep);
+nextStepBtn.addEventListener("click", handleNextStep);
+playBtn.addEventListener("click", handlePlay);
 pauseBtn.addEventListener("click", handlePause);
-resumeBtn.addEventListener("click", handleResume);
 stopBtn.addEventListener("click", handleStop);
 speedSlider.addEventListener("input", handleSpeedChange);
 generateBtn.addEventListener("click", handleGenerate);
