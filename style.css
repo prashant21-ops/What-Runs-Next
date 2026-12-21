@@ -114,11 +114,13 @@ h1 {
 
 .array-bar.minimum,
 .array-bar.midpoint,
-.array-bar.left-subarray {
+.array-bar.left-subarray,
+.array-bar.smaller-region {
     background-color: #38bdf8;
 }
 
-.array-bar.right-subarray {
+.array-bar.right-subarray,
+.array-bar.pivot {
     background-color: #a855f7;
 }
 
