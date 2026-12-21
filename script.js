@@ -1,5 +1,10 @@
-const bars = [4, 2, 7, 3, 5];
+const bars = [45, 12, 78, 34, 90];
 const sortedBars = [10, 20, 30, 40, 50];
+
+const MIN_ARRAY_SIZE = 1;
+const MAX_ARRAY_SIZE = 30;
+const MIN_ELEMENT_VALUE = 1;
+const MAX_ELEMENT_VALUE = 100;
 
 const ALGORITHM_NAMES = {
     bubble: "Bubble Sort",
@@ -12,6 +17,7 @@ const ALGORITHM_NAMES = {
 };
 
 let currentArray = [...bars];
+let arraySize = currentArray.length;
 let interactionCount = 0;
 let animationDelay = 500;
 let currentMaxVal = 1;
@@ -37,6 +43,10 @@ const sortedLabelEl = document.getElementById("stat-sorted-label");
 const sortedEl = document.getElementById("stat-sorted");
 const interactionCountEl = document.getElementById("interaction-count");
 
+const customArrayInput = document.getElementById("custom-array-input");
+const loadArrayBtn = document.getElementById("load-array-btn");
+const arraySizeSlider = document.getElementById("array-size-slider");
+const arraySizeValueEl = document.getElementById("array-size-value");
 const algorithmSelect = document.getElementById("algorithm-select");
 const targetControl = document.getElementById("target-control");
 const targetInput = document.getElementById("target-input");
@@ -128,6 +138,9 @@ function updateSelectedAlgorithmDisplay() {
 }
 
 function updateControlStates() {
+    customArrayInput.disabled = isRunning;
+    loadArrayBtn.disabled = isRunning;
+    arraySizeSlider.disabled = isRunning;
     algorithmSelect.disabled = isRunning;
     targetInput.disabled = isRunning;
     sortBtn.disabled = isRunning;
@@ -143,10 +156,30 @@ function updateControlStates() {
     speedSlider.disabled = false;
 }
 
+function syncArraySizeControl(size) {
+    const clamped = Math.min(Math.max(size, MIN_ARRAY_SIZE), MAX_ARRAY_SIZE);
+    arraySize = clamped;
+    arraySizeSlider.value = clamped;
+    arraySizeValueEl.textContent = clamped;
+}
+
+function getContainerDensityClass(length) {
+    if (length <= 8) {
+        return "size-xs";
+    }
+    if (length <= 15) {
+        return "size-sm";
+    }
+    if (length <= 22) {
+        return "size-md";
+    }
+    return "size-lg";
+}
+
 function calculateBarHeight(value, maxVal) {
     const safeMax = maxVal > 0 ? maxVal : 1;
-    const scaled = Math.round((value / safeMax) * 200);
-    return `${Math.max(scaled, 22)}px`;
+    const scaled = Math.round((value / safeMax) * 195);
+    return `${Math.max(scaled, 18)}px`;
 }
 
 function generateRandomArray(size, min, max) {
@@ -164,9 +197,61 @@ function generateRandomArray(size, min, max) {
     return result;
 }
 
+function parseCustomArray(input) {
+    const trimmedInput = typeof input === "string" ? input.trim() : "";
+
+    if (trimmedInput === "") {
+        return {
+            valid: false,
+            error: "Please enter at least one whole number between 1 and 100."
+        };
+    }
+
+    const parts = trimmedInput.split(",").map((value) => value.trim());
+
+    if (parts.some((value) => value === "")) {
+        return {
+            valid: false,
+            error: "Invalid input: remove empty entries between commas."
+        };
+    }
+
+    if (parts.length < MIN_ARRAY_SIZE || parts.length > MAX_ARRAY_SIZE) {
+        return {
+            valid: false,
+            error: `Array size must be between ${MIN_ARRAY_SIZE} and ${MAX_ARRAY_SIZE} elements.`
+        };
+    }
+
+    if (parts.some((value) => !/^\d+$/.test(value))) {
+        return {
+            valid: false,
+            error: "Only positive whole numbers between 1 and 100 are allowed."
+        };
+    }
+
+    const numbers = parts.map((value) => Number(value));
+    const valid = numbers.every(
+        (value) =>
+            Number.isInteger(value) &&
+            value >= MIN_ELEMENT_VALUE &&
+            value <= MAX_ELEMENT_VALUE
+    );
+
+    if (!valid) {
+        return {
+            valid: false,
+            error: `Every value must be a whole number between ${MIN_ELEMENT_VALUE} and ${MAX_ELEMENT_VALUE}.`
+        };
+    }
+
+    return { valid: true, data: numbers };
+}
+
 function renderBars(arr) {
     const safeArr = Array.isArray(arr) ? arr : [];
     currentMaxVal = safeArr.length > 0 ? Math.max(...safeArr, 1) : 1;
+    arrayContainer.className = `array-container ${getContainerDensityClass(safeArr.length)}`;
     arrayContainer.innerHTML = "";
 
     for (let i = 0; i < safeArr.length; i++) {
@@ -286,6 +371,18 @@ function clearStatsDisplay() {
     sortedEl.textContent = "-";
 
     sortedEl.classList.remove("status-sorted", "status-unsorted");
+}
+
+function updateArrayDisplay(arr) {
+    currentArray = [...arr];
+    if (currentArray.length > 0) {
+        syncArraySizeControl(currentArray.length);
+    }
+    renderBars(currentArray);
+    const stats = analyzeArray(currentArray);
+    renderStats(stats);
+    setActiveTracker(null, null);
+    setExecutionStatus("Idle", "status-idle");
 }
 
 async function bubbleSort(arr, barElements, sortStats) {
@@ -1065,6 +1162,31 @@ function incrementInteraction() {
     interactionCountEl.textContent = interactionCount;
 }
 
+function handleCustomArray() {
+    if (isRunning) {
+        return;
+    }
+
+    clearFeedback();
+    const parsed = parseCustomArray(customArrayInput.value);
+
+    if (!parsed.valid) {
+        showFeedback(parsed.error);
+        return;
+    }
+
+    updateArrayDisplay(parsed.data);
+    incrementInteraction();
+}
+
+function handleArraySizeChange() {
+    if (isRunning) {
+        return;
+    }
+    arraySize = Number(arraySizeSlider.value);
+    arraySizeValueEl.textContent = arraySize;
+}
+
 async function handleSort() {
     if (isRunning) {
         return;
@@ -1145,12 +1267,8 @@ function handleGenerate() {
         return;
     }
     clearFeedback();
-    currentArray = generateRandomArray(5, 10, 100);
-    renderBars(currentArray);
-    const stats = analyzeArray(currentArray);
-    renderStats(stats);
-    setActiveTracker(null, null);
-    setExecutionStatus("Idle", "status-idle");
+    const generated = generateRandomArray(arraySize, MIN_ELEMENT_VALUE, MAX_ELEMENT_VALUE);
+    updateArrayDisplay(generated);
     incrementInteraction();
 }
 
@@ -1169,12 +1287,7 @@ function handleSortedExample() {
         return;
     }
     clearFeedback();
-    currentArray = [...sortedBars];
-    renderBars(currentArray);
-    const stats = analyzeArray(currentArray);
-    renderStats(stats);
-    setActiveTracker(null, null);
-    setExecutionStatus("Idle", "status-idle");
+    updateArrayDisplay(sortedBars);
     incrementInteraction();
 }
 
@@ -1189,6 +1302,13 @@ function handleReset() {
     incrementInteraction();
 }
 
+loadArrayBtn.addEventListener("click", handleCustomArray);
+customArrayInput.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+        handleCustomArray();
+    }
+});
+arraySizeSlider.addEventListener("input", handleArraySizeChange);
 algorithmSelect.addEventListener("change", handleAlgorithmChange);
 sortBtn.addEventListener("click", handleSort);
 pauseBtn.addEventListener("click", handlePause);
@@ -1201,5 +1321,5 @@ sortedBtn.addEventListener("click", handleSortedExample);
 resetBtn.addEventListener("click", handleReset);
 
 updateSelectedAlgorithmDisplay();
-renderBars(currentArray);
+updateArrayDisplay(currentArray);
 updateControlStates();
