@@ -8,7 +8,7 @@
 </head>
 <body>
     <h1>What Runs Next</h1>
-    <p class="tagline">Predict. Visualize. Understand</p>
+    <p class="tagline">Predict. Visualize. Understand.</p>
 
     <div class="status-group" aria-live="polite">
         <div class="status-bar">
@@ -25,9 +25,40 @@
         </div>
     </div>
 
+    <section class="config-panel" aria-label="Array Configuration">
+        <div class="custom-array-group">
+            <label for="custom-array-input" class="select-label">Custom Array</label>
+            <input
+                type="text"
+                id="custom-array-input"
+                class="custom-array-input"
+                placeholder="e.g. 45, 12, 78, 34, 90"
+                autocomplete="off"
+            >
+            <button type="button" id="load-array-btn" class="control-btn btn-secondary">Load Array</button>
+        </div>
+
+        <div class="size-control-group">
+            <label for="array-size-slider" class="speed-label">
+                Array Size: <span id="array-size-value">5</span>
+            </label>
+            <input
+                type="range"
+                id="array-size-slider"
+                min="1"
+                max="30"
+                step="1"
+                value="5"
+            >
+            <button type="button" id="generate-btn" class="control-btn btn-secondary">Generate Random Array</button>
+        </div>
+    </section>
+
     <p id="feedback-message" class="feedback-message" role="alert" hidden></p>
 
-    <div class="array-container"></div>
+    <div class="array-viewport">
+        <div class="array-container size-xs"></div>
+    </div>
 
     <div class="controls-panel" role="group" aria-label="Algorithm and Array Controls">
         <div class="algorithm-control">
@@ -56,7 +87,6 @@
             >
         </div>
         <button type="button" id="sort-btn" class="control-btn btn-primary">Start Sorting</button>
-        <button type="button" id="generate-btn" class="control-btn btn-secondary">Generate Random Array</button>
         <button type="button" id="analyze-btn" class="control-btn btn-secondary">Analyze Array</button>
         <button type="button" id="sorted-btn" class="control-btn btn-secondary">Load Sorted Example</button>
         <button type="button" id="reset-btn" class="control-btn btn-secondary btn-reset">Reset Statistics</button>
