@@ -1,4 +1,4 @@
-const bars = [5, 3, 8, 1, 2];
+const bars = [4, 2, 7, 3, 5];
 const sortedBars = [10, 20, 30, 40, 50];
 
 const ALGORITHM_NAMES = {
@@ -6,6 +6,7 @@ const ALGORITHM_NAMES = {
     selection: "Selection Sort",
     insertion: "Insertion Sort",
     merge: "Merge Sort",
+    quick: "Quick Sort",
     linear: "Linear Search",
     binary: "Binary Search"
 };
@@ -668,6 +669,145 @@ async function mergeSort(arr, left, right, barElements, sortStats) {
     await merge(arr, left, mid, right, barElements, sortStats);
 }
 
+async function partition(arr, low, high, barElements, sortStats) {
+    await waitWhilePaused();
+    if (stopRequested) {
+        return -1;
+    }
+
+    const pivot = arr[high];
+    let i = low - 1;
+
+    barElements[high].classList.add("pivot");
+    setActiveTracker("Pivot", `${pivot} (Index ${high})`);
+
+    await waitStepDelay();
+    if (stopRequested) {
+        return -1;
+    }
+
+    for (let j = low; j < high; j++) {
+        await waitWhilePaused();
+        if (stopRequested) {
+            return -1;
+        }
+
+        barElements[j].classList.add("comparing");
+
+        sortStats.comparisons++;
+        renderSortStats(sortStats);
+
+        await waitStepDelay();
+        if (stopRequested) {
+            return -1;
+        }
+
+        if (arr[j] <= pivot) {
+            i++;
+            barElements[j].classList.remove("comparing");
+
+            if (i !== j) {
+                barElements[i].classList.add("swapping");
+                barElements[j].classList.add("swapping");
+
+                const temp = arr[i];
+                arr[i] = arr[j];
+                arr[j] = temp;
+
+                updateBarVisual(barElements[i], arr[i]);
+                updateBarVisual(barElements[j], arr[j]);
+
+                sortStats.operations++;
+                renderSortStats(sortStats);
+
+                await waitStepDelay();
+                if (stopRequested) {
+                    return -1;
+                }
+
+                barElements[i].classList.remove("swapping");
+                barElements[j].classList.remove("swapping");
+            }
+
+            barElements[i].classList.add("smaller-region");
+        } else {
+            barElements[j].classList.remove("comparing");
+        }
+    }
+
+    await waitWhilePaused();
+    if (stopRequested) {
+        return -1;
+    }
+
+    const pivotIndex = i + 1;
+
+    if (pivotIndex !== high) {
+        barElements[pivotIndex].classList.add("swapping");
+        barElements[high].classList.add("swapping");
+
+        const temp = arr[pivotIndex];
+        arr[pivotIndex] = arr[high];
+        arr[high] = temp;
+
+        updateBarVisual(barElements[pivotIndex], arr[pivotIndex]);
+        updateBarVisual(barElements[high], arr[high]);
+
+        sortStats.operations++;
+        renderSortStats(sortStats);
+
+        await waitStepDelay();
+        if (stopRequested) {
+            return -1;
+        }
+
+        barElements[pivotIndex].classList.remove("swapping");
+        barElements[high].classList.remove("swapping");
+    } else {
+        await waitStepDelay();
+        if (stopRequested) {
+            return -1;
+        }
+    }
+
+    for (let idx = low; idx <= high; idx++) {
+        barElements[idx].classList.remove("smaller-region", "pivot", "comparing", "swapping");
+    }
+
+    barElements[pivotIndex].classList.add("sorted");
+    setActiveTracker("Pivot", `${pivot} (Index ${pivotIndex})`);
+
+    await waitStepDelay();
+    if (stopRequested) {
+        return -1;
+    }
+
+    return pivotIndex;
+}
+
+async function quickSort(arr, low, high, barElements, sortStats) {
+    if (stopRequested || low > high) {
+        return;
+    }
+
+    if (low === high) {
+        barElements[low].classList.add("sorted");
+        return;
+    }
+
+    const pivotIndex = await partition(arr, low, high, barElements, sortStats);
+    if (stopRequested || pivotIndex === -1) {
+        return;
+    }
+
+    await quickSort(arr, low, pivotIndex - 1, barElements, sortStats);
+    if (stopRequested) {
+        return;
+    }
+
+    await quickSort(arr, pivotIndex + 1, high, barElements, sortStats);
+}
+
 async function linearSearch(arr, target, barElements, searchStats) {
     for (let i = 0; i < arr.length; i++) {
         await waitWhilePaused();
@@ -804,6 +944,8 @@ async function runSorting(algorithmKey) {
             await insertionSort(currentArray, barElements, sortStats);
         } else if (algorithmKey === "merge") {
             await mergeSort(currentArray, 0, currentArray.length - 1, barElements, sortStats);
+        } else if (algorithmKey === "quick") {
+            await quickSort(currentArray, 0, currentArray.length - 1, barElements, sortStats);
         }
 
         if (stopRequested) {
@@ -817,7 +959,9 @@ async function runSorting(algorithmKey) {
                 "minimum",
                 "left-subarray",
                 "right-subarray",
-                "writing"
+                "writing",
+                "pivot",
+                "smaller-region"
             );
             barElements[k].classList.add("sorted");
         }
