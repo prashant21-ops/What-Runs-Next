@@ -1,10 +1,12 @@
+// Main application coordinator. Algorithm logic, rendering, and the prediction lab live separately.
+const {
+    MIN_ARRAY_SIZE, MAX_ARRAY_SIZE, MIN_ELEMENT_VALUE, MAX_ELEMENT_VALUE,
+    isArraySorted, generateRandomArray, parseCustomArray, analyzeArray, generateBubbleSortSteps
+} = WRNCore;
+
 const bars = [45, 12, 78, 34, 90];
 const sortedBars = [10, 20, 30, 40, 50];
 
-const MIN_ARRAY_SIZE = 1;
-const MAX_ARRAY_SIZE = 30;
-const MIN_ELEMENT_VALUE = 1;
-const MAX_ELEMENT_VALUE = 100;
 const DEFAULT_OPERATION_MESSAGE = "Ready — select an algorithm to begin.";
 
 const ALGORITHM_NAMES = {
@@ -21,7 +23,6 @@ let currentArray = [...bars];
 let arraySize = currentArray.length;
 let interactionCount = 0;
 let animationDelay = 500;
-let currentMaxVal = 1;
 
 let executionSteps = [];
 let currentStepIndex = 0;
@@ -33,7 +34,21 @@ let isPaused = false;
 let isPlayingSteps = false;
 let stopRequested = false;
 
+const { waitWhilePaused, waitStepDelay } = createPlaybackClock({
+    isPaused: () => isPaused,
+    stopRequested: () => stopRequested,
+    delayMs: () => animationDelay
+});
+
 const arrayContainer = document.querySelector(".array-container");
+const { renderBars, updateBarVisual } = createArrayView(arrayContainer);
+const {
+    selectionSort, insertionSort, mergeSort, quickSort, linearSearch, binarySearch
+} = createAnimatedAlgorithms({
+    isStopped: () => stopRequested,
+    waitWhilePaused, waitStepDelay, renderSortStats, renderSearchStats,
+    setActiveTracker, updateBarVisual
+});
 const selectedAlgorithmEl = document.getElementById("selected-algorithm");
 const executionStatusEl = document.getElementById("execution-status");
 const activeTrackerEl = document.getElementById("active-tracker");
@@ -78,49 +93,6 @@ function isSearchAlgorithm(algorithmKey) {
 
 function isStepHistoryAlgorithm(algorithmKey) {
     return algorithmKey === "bubble";
-}
-
-function isArraySorted(arr) {
-    for (let i = 0; i < arr.length - 1; i++) {
-        if (arr[i] > arr[i + 1]) {
-            return false;
-        }
-    }
-    return true;
-}
-
-function delay(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function waitWhilePaused() {
-    while (isPaused && !stopRequested) {
-        await delay(50);
-    }
-}
-
-async function waitStepDelay(exitOnPause = false) {
-    let elapsed = 0;
-    const checkInterval = 50;
-
-    while (elapsed < animationDelay) {
-        if (stopRequested || (exitOnPause && isPaused)) {
-            return;
-        }
-        if (!exitOnPause) {
-            await waitWhilePaused();
-            if (stopRequested) {
-                return;
-            }
-        }
-        const waitTime = Math.min(checkInterval, animationDelay - elapsed);
-        await delay(waitTime);
-        elapsed += waitTime;
-    }
-
-    if (!exitOnPause) {
-        await waitWhilePaused();
-    }
 }
 
 function setExecutionStatus(label, statusClass) {
@@ -242,160 +214,14 @@ function syncArraySizeControl(size) {
     arraySizeValueEl.textContent = clamped;
 }
 
-function getContainerDensityClass(length) {
-    if (length <= 8) {
-        return "size-xs";
-    }
-    if (length <= 15) {
-        return "size-sm";
-    }
-    if (length <= 22) {
-        return "size-md";
-    }
-    return "size-lg";
-}
-
-function calculateBarHeight(value, maxVal) {
-    const safeMax = maxVal > 0 ? maxVal : 1;
-    const scaled = (value / safeMax) * 195;
-
-    return `${Math.max(scaled, 1)}px`;
-}
-
-function generateRandomArray(size, min, max) {
-    const result = [];
-
-    if (size <= 0 || min > max) {
-        return result;
-    }
-
-    for (let i = 0; i < size; i++) {
-        const value = Math.floor(Math.random() * (max - min + 1)) + min;
-        result.push(value);
-    }
-
-    return result;
-}
-
-function parseCustomArray(input) {
-    const trimmedInput = typeof input === "string" ? input.trim() : "";
-
-    if (trimmedInput === "") {
-        return {
-            valid: false,
-            error: "Please enter at least one whole number between 1 and 100."
-        };
-    }
-
-    const parts = trimmedInput.split(",").map((value) => value.trim());
-
-    if (parts.some((value) => value === "")) {
-        return {
-            valid: false,
-            error: "Invalid input: remove empty entries between commas."
-        };
-    }
-
-    if (parts.length < MIN_ARRAY_SIZE || parts.length > MAX_ARRAY_SIZE) {
-        return {
-            valid: false,
-            error: `Array size must be between ${MIN_ARRAY_SIZE} and ${MAX_ARRAY_SIZE} elements.`
-        };
-    }
-
-    if (parts.some((value) => !/^\d+$/.test(value))) {
-        return {
-            valid: false,
-            error: "Only positive whole numbers between 1 and 100 are allowed."
-        };
-    }
-
-    const numbers = parts.map((value) => Number(value));
-    const valid = numbers.every(
-        (value) =>
-            Number.isInteger(value) &&
-            value >= MIN_ELEMENT_VALUE &&
-            value <= MAX_ELEMENT_VALUE
-    );
-
-    if (!valid) {
-        return {
-            valid: false,
-            error: `Every value must be a whole number between ${MIN_ELEMENT_VALUE} and ${MAX_ELEMENT_VALUE}.`
-        };
-    }
-
-    return { valid: true, data: numbers };
-}
-
-function renderBars(arr) {
-    const safeArr = Array.isArray(arr) ? arr : [];
-    currentMaxVal = safeArr.length > 0 ? Math.max(...safeArr, 1) : 1;
-    arrayContainer.className = `array-container ${getContainerDensityClass(safeArr.length)}`;
-    arrayContainer.innerHTML = "";
-
-    for (let i = 0; i < safeArr.length; i++) {
-        const value = safeArr[i];
-        const bar = document.createElement("div");
-        bar.classList.add("array-bar");
-        bar.style.height = calculateBarHeight(value, currentMaxVal);
-
-        const label = document.createElement("span");
-        label.classList.add("bar-value");
-        label.textContent = value;
-
-        bar.appendChild(label);
-        arrayContainer.appendChild(bar);
-    }
-}
-
-function updateBarVisual(barEl, value) {
-    barEl.style.height = calculateBarHeight(value, currentMaxVal);
-    const label = barEl.querySelector(".bar-value");
-    if (label) {
-        label.textContent = value;
-    }
-}
-
-function analyzeArray(arr) {
-    const safeArr = Array.isArray(arr) ? arr : [];
-    const stats = {
-        arraySize: safeArr.length,
-        comparisons: 0,
-        swapsNeeded: 0,
-        equalPairs: 0,
-        isSorted: true
-    };
-
-    if (safeArr.length < 2) {
-        return stats;
-    }
-
-    for (let i = 0; i < safeArr.length - 1; i++) {
-        const l = safeArr[i];
-        const r = safeArr[i + 1];
-
-        stats.comparisons++;
-
-        if (l > r) {
-            stats.swapsNeeded++;
-            stats.isSorted = false;
-        } else if (l === r) {
-            stats.equalPairs++;
-        }
-    }
-
-    return stats;
-}
-
 function renderStats(stats) {
-    swapsLabelEl.textContent = "Out-of-Order Pairs";
+    swapsLabelEl.textContent = "Adjacent Inversions";
     equalLabelEl.textContent = "Equal Pairs";
     sortedLabelEl.textContent = "Sorted";
 
     arraySizeEl.textContent = stats.arraySize;
     comparisonsEl.textContent = stats.comparisons;
-    swapsNeededEl.textContent = stats.swapsNeeded;
+    swapsNeededEl.textContent = stats.adjacentInversions;
     equalPairsEl.textContent = stats.equalPairs;
     sortedEl.textContent = stats.isSorted ? "Yes" : "No";
 
@@ -440,7 +266,7 @@ function renderSearchStats(searchStats) {
 }
 
 function clearStatsDisplay() {
-    swapsLabelEl.textContent = "Out-of-Order Pairs";
+    swapsLabelEl.textContent = "Adjacent Inversions";
     equalLabelEl.textContent = "Equal Pairs";
     sortedLabelEl.textContent = "Sorted";
 
@@ -465,90 +291,6 @@ function updateArrayDisplay(arr) {
     setActiveTracker(null, null);
     setExecutionStatus("Idle", "status-idle");
     updateControlStates();
-}
-
-function generateBubbleSortSteps(arr) {
-    const working = [...arr];
-    const n = working.length;
-    const steps = [];
-    const sortedIndices = [];
-    let comparisons = 0;
-    let swaps = 0;
-
-    steps.push({
-        array: [...working],
-        type: "init",
-        indices: [],
-        comparisons: 0,
-        swaps: 0,
-        sortedIndices: [],
-        message: "Initial array ready for Bubble Sort."
-    });
-
-    for (let i = 0; i < n - 1; i++) {
-        let swapped = false;
-
-        for (let j = 0; j < n - 1 - i; j++) {
-            const leftVal = working[j];
-            const rightVal = working[j + 1];
-            const needsSwap = leftVal > rightVal;
-
-            comparisons++;
-
-            steps.push({
-                array: [...working],
-                type: "compare",
-                indices: [j, j + 1],
-                comparisons: comparisons,
-                swaps: swaps,
-                sortedIndices: [...sortedIndices],
-                message: needsSwap
-                    ? `Comparing ${leftVal} and ${rightVal}. Since ${leftVal} > ${rightVal}, a swap is required.`
-                    : `Comparing ${leftVal} and ${rightVal}. Since ${leftVal} <= ${rightVal}, no swap is required.`
-            });
-
-            if (needsSwap) {
-                const temp = working[j];
-                working[j] = working[j + 1];
-                working[j + 1] = temp;
-                swaps++;
-                swapped = true;
-
-                steps.push({
-                    array: [...working],
-                    type: "swap",
-                    indices: [j, j + 1],
-                    comparisons: comparisons,
-                    swaps: swaps,
-                    sortedIndices: [...sortedIndices],
-                    message: `Swapped ${leftVal} and ${rightVal}.`
-                });
-            }
-        }
-
-        sortedIndices.push(n - 1 - i);
-
-        if (!swapped) {
-            break;
-        }
-    }
-
-    const allSorted = [];
-    for (let k = 0; k < n; k++) {
-        allSorted.push(k);
-    }
-
-    steps.push({
-        array: [...working],
-        type: "complete",
-        indices: [],
-        comparisons: comparisons,
-        swaps: swaps,
-        sortedIndices: allSorted,
-        message: "Bubble Sort completed. All elements are in sorted order."
-    });
-
-    return steps;
 }
 
 function renderStep(step) {
@@ -701,554 +443,6 @@ function handlePreviousStep() {
     incrementInteraction();
 }
 
-async function selectionSort(arr, barElements, sortStats) {
-    const n = arr.length;
-
-    for (let i = 0; i < n - 1; i++) {
-        await waitWhilePaused();
-        if (stopRequested) {
-            return;
-        }
-
-        let minIndex = i;
-        barElements[minIndex].classList.add("minimum");
-        setActiveTracker("Current Min", arr[minIndex]);
-
-        await waitStepDelay();
-        if (stopRequested) {
-            return;
-        }
-
-        for (let j = i + 1; j < n; j++) {
-            await waitWhilePaused();
-            if (stopRequested) {
-                return;
-            }
-
-            const candidateBar = barElements[j];
-            candidateBar.classList.add("comparing");
-
-            sortStats.comparisons++;
-            renderSortStats(sortStats);
-
-            await waitStepDelay();
-            if (stopRequested) {
-                return;
-            }
-
-            if (arr[j] < arr[minIndex]) {
-                barElements[minIndex].classList.remove("minimum");
-                minIndex = j;
-                candidateBar.classList.remove("comparing");
-                candidateBar.classList.add("minimum");
-                setActiveTracker("Current Min", arr[minIndex]);
-
-                await waitStepDelay();
-                if (stopRequested) {
-                    return;
-                }
-            } else {
-                candidateBar.classList.remove("comparing");
-            }
-        }
-
-        if (minIndex !== i) {
-            const startBar = barElements[i];
-            const minBar = barElements[minIndex];
-
-            minBar.classList.remove("minimum");
-            startBar.classList.add("swapping");
-            minBar.classList.add("swapping");
-
-            const temp = arr[i];
-            arr[i] = arr[minIndex];
-            arr[minIndex] = temp;
-
-            updateBarVisual(startBar, arr[i]);
-            updateBarVisual(minBar, arr[minIndex]);
-
-            sortStats.operations++;
-            renderSortStats(sortStats);
-
-            await waitStepDelay();
-            if (stopRequested) {
-                return;
-            }
-
-            startBar.classList.remove("swapping");
-            minBar.classList.remove("swapping");
-        } else {
-            barElements[minIndex].classList.remove("minimum");
-        }
-
-        barElements[i].classList.add("sorted");
-    }
-}
-
-async function insertionSort(arr, barElements, sortStats) {
-    const n = arr.length;
-
-    if (n > 0) {
-        barElements[0].classList.add("sorted");
-    }
-
-    for (let i = 1; i < n; i++) {
-        await waitWhilePaused();
-        if (stopRequested) {
-            return;
-        }
-
-        const key = arr[i];
-        let j = i - 1;
-
-        setActiveTracker("Insertion Key", key);
-        barElements[i].classList.add("minimum");
-
-        await waitStepDelay();
-        if (stopRequested) {
-            return;
-        }
-
-        while (j >= 0) {
-            await waitWhilePaused();
-            if (stopRequested) {
-                return;
-            }
-
-            barElements[j].classList.remove("sorted");
-            barElements[j].classList.add("comparing");
-
-            sortStats.comparisons++;
-            renderSortStats(sortStats);
-
-            await waitStepDelay();
-            if (stopRequested) {
-                return;
-            }
-
-            if (arr[j] > key) {
-                barElements[j].classList.remove("comparing");
-                barElements[j].classList.add("swapping");
-                barElements[j + 1].classList.remove("sorted", "minimum");
-                barElements[j + 1].classList.add("swapping");
-
-                arr[j + 1] = arr[j];
-                updateBarVisual(barElements[j + 1], arr[j + 1]);
-
-                sortStats.operations++;
-                renderSortStats(sortStats);
-
-                await waitStepDelay();
-                if (stopRequested) {
-                    return;
-                }
-
-                barElements[j].classList.remove("swapping");
-                barElements[j + 1].classList.remove("swapping");
-                j--;
-            } else {
-                barElements[j].classList.remove("comparing");
-                barElements[j].classList.add("sorted");
-                break;
-            }
-        }
-
-        arr[j + 1] = key;
-        barElements[i].classList.remove("minimum");
-        barElements[j + 1].classList.add("minimum");
-        updateBarVisual(barElements[j + 1], key);
-
-        await waitStepDelay();
-        if (stopRequested) {
-            return;
-        }
-
-        for (let k = 0; k <= i; k++) {
-            barElements[k].classList.remove("comparing", "swapping", "minimum");
-            barElements[k].classList.add("sorted");
-        }
-    }
-}
-
-async function merge(arr, left, mid, right, barElements, sortStats) {
-    await waitWhilePaused();
-    if (stopRequested) {
-        return;
-    }
-
-    setActiveTracker("Merge Range", `[${left}..${mid}] + [${mid + 1}..${right}]`);
-
-    for (let idx = left; idx <= mid; idx++) {
-        barElements[idx].classList.add("left-subarray");
-    }
-    for (let idx = mid + 1; idx <= right; idx++) {
-        barElements[idx].classList.add("right-subarray");
-    }
-
-    await waitStepDelay();
-    if (stopRequested) {
-        return;
-    }
-
-    const leftArr = arr.slice(left, mid + 1);
-    const rightArr = arr.slice(mid + 1, right + 1);
-
-    let i = 0;
-    let j = 0;
-    let k = left;
-
-    while (i < leftArr.length && j < rightArr.length) {
-        await waitWhilePaused();
-        if (stopRequested) {
-            return;
-        }
-
-        const leftCompareBar = barElements[left + i];
-        const rightCompareBar = barElements[mid + 1 + j];
-
-        leftCompareBar.classList.add("comparing");
-        rightCompareBar.classList.add("comparing");
-
-        sortStats.comparisons++;
-        renderSortStats(sortStats);
-
-        await waitStepDelay();
-        if (stopRequested) {
-            return;
-        }
-
-        leftCompareBar.classList.remove("comparing");
-        rightCompareBar.classList.remove("comparing");
-
-        const targetBar = barElements[k];
-        targetBar.classList.add("writing");
-
-        if (leftArr[i] <= rightArr[j]) {
-            arr[k] = leftArr[i];
-            i++;
-        } else {
-            arr[k] = rightArr[j];
-            j++;
-        }
-
-        updateBarVisual(targetBar, arr[k]);
-        sortStats.operations++;
-        renderSortStats(sortStats);
-
-        await waitStepDelay();
-        if (stopRequested) {
-            return;
-        }
-
-        targetBar.classList.remove("writing");
-        k++;
-    }
-
-    while (i < leftArr.length) {
-        await waitWhilePaused();
-        if (stopRequested) {
-            return;
-        }
-
-        const targetBar = barElements[k];
-        targetBar.classList.add("writing");
-
-        arr[k] = leftArr[i];
-        updateBarVisual(targetBar, arr[k]);
-        sortStats.operations++;
-        renderSortStats(sortStats);
-
-        await waitStepDelay();
-        if (stopRequested) {
-            return;
-        }
-
-        targetBar.classList.remove("writing");
-        i++;
-        k++;
-    }
-
-    while (j < rightArr.length) {
-        await waitWhilePaused();
-        if (stopRequested) {
-            return;
-        }
-
-        const targetBar = barElements[k];
-        targetBar.classList.add("writing");
-
-        arr[k] = rightArr[j];
-        updateBarVisual(targetBar, arr[k]);
-        sortStats.operations++;
-        renderSortStats(sortStats);
-
-        await waitStepDelay();
-        if (stopRequested) {
-            return;
-        }
-
-        targetBar.classList.remove("writing");
-        j++;
-        k++;
-    }
-
-    for (let idx = left; idx <= right; idx++) {
-        barElements[idx].classList.remove("left-subarray", "right-subarray", "comparing", "writing");
-    }
-}
-
-async function mergeSort(arr, left, right, barElements, sortStats) {
-    if (stopRequested || left >= right) {
-        return;
-    }
-
-    const mid = Math.floor((left + right) / 2);
-
-    await mergeSort(arr, left, mid, barElements, sortStats);
-    if (stopRequested) {
-        return;
-    }
-
-    await mergeSort(arr, mid + 1, right, barElements, sortStats);
-    if (stopRequested) {
-        return;
-    }
-
-    await merge(arr, left, mid, right, barElements, sortStats);
-}
-
-async function partition(arr, low, high, barElements, sortStats) {
-    await waitWhilePaused();
-    if (stopRequested) {
-        return -1;
-    }
-
-    const pivot = arr[high];
-    let i = low - 1;
-
-    barElements[high].classList.add("pivot");
-    setActiveTracker("Pivot", `${pivot} (Index ${high})`);
-
-    await waitStepDelay();
-    if (stopRequested) {
-        return -1;
-    }
-
-    for (let j = low; j < high; j++) {
-        await waitWhilePaused();
-        if (stopRequested) {
-            return -1;
-        }
-
-        barElements[j].classList.add("comparing");
-
-        sortStats.comparisons++;
-        renderSortStats(sortStats);
-
-        await waitStepDelay();
-        if (stopRequested) {
-            return -1;
-        }
-
-        if (arr[j] <= pivot) {
-            i++;
-            barElements[j].classList.remove("comparing");
-
-            if (i !== j) {
-                barElements[i].classList.add("swapping");
-                barElements[j].classList.add("swapping");
-
-                const temp = arr[i];
-                arr[i] = arr[j];
-                arr[j] = temp;
-
-                updateBarVisual(barElements[i], arr[i]);
-                updateBarVisual(barElements[j], arr[j]);
-
-                sortStats.operations++;
-                renderSortStats(sortStats);
-
-                await waitStepDelay();
-                if (stopRequested) {
-                    return -1;
-                }
-
-                barElements[i].classList.remove("swapping");
-                barElements[j].classList.remove("swapping");
-            }
-
-            barElements[i].classList.add("smaller-region");
-        } else {
-            barElements[j].classList.remove("comparing");
-        }
-    }
-
-    await waitWhilePaused();
-    if (stopRequested) {
-        return -1;
-    }
-
-    const pivotIndex = i + 1;
-
-    if (pivotIndex !== high) {
-        barElements[pivotIndex].classList.add("swapping");
-        barElements[high].classList.add("swapping");
-
-        const temp = arr[pivotIndex];
-        arr[pivotIndex] = arr[high];
-        arr[high] = temp;
-
-        updateBarVisual(barElements[pivotIndex], arr[pivotIndex]);
-        updateBarVisual(barElements[high], arr[high]);
-
-        sortStats.operations++;
-        renderSortStats(sortStats);
-
-        await waitStepDelay();
-        if (stopRequested) {
-            return -1;
-        }
-
-        barElements[pivotIndex].classList.remove("swapping");
-        barElements[high].classList.remove("swapping");
-    } else {
-        await waitStepDelay();
-        if (stopRequested) {
-            return -1;
-        }
-    }
-
-    for (let idx = low; idx <= high; idx++) {
-        barElements[idx].classList.remove("smaller-region", "pivot", "comparing", "swapping");
-    }
-
-    barElements[pivotIndex].classList.add("sorted");
-    setActiveTracker("Pivot", `${pivot} (Index ${pivotIndex})`);
-
-    await waitStepDelay();
-    if (stopRequested) {
-        return -1;
-    }
-
-    return pivotIndex;
-}
-
-async function quickSort(arr, low, high, barElements, sortStats) {
-    if (stopRequested || low > high) {
-        return;
-    }
-
-    if (low === high) {
-        barElements[low].classList.add("sorted");
-        return;
-    }
-
-    const pivotIndex = await partition(arr, low, high, barElements, sortStats);
-    if (stopRequested || pivotIndex === -1) {
-        return;
-    }
-
-    await quickSort(arr, low, pivotIndex - 1, barElements, sortStats);
-    if (stopRequested) {
-        return;
-    }
-
-    await quickSort(arr, pivotIndex + 1, high, barElements, sortStats);
-}
-
-async function linearSearch(arr, target, barElements, searchStats) {
-    for (let i = 0; i < arr.length; i++) {
-        await waitWhilePaused();
-        if (stopRequested) {
-            return -1;
-        }
-
-        const currentBar = barElements[i];
-        currentBar.classList.add("comparing");
-        setActiveTracker("Checking Index", `${i} (${arr[i]})`);
-
-        searchStats.comparisons++;
-        renderSearchStats(searchStats);
-
-        await waitStepDelay();
-        if (stopRequested) {
-            return -1;
-        }
-
-        if (arr[i] === target) {
-            currentBar.classList.remove("comparing");
-            currentBar.classList.add("found");
-            return i;
-        }
-
-        currentBar.classList.remove("comparing");
-        currentBar.classList.add("eliminated");
-    }
-
-    return -1;
-}
-
-async function binarySearch(arr, target, barElements, searchStats) {
-    let left = 0;
-    let right = arr.length - 1;
-
-    while (left <= right) {
-        await waitWhilePaused();
-        if (stopRequested) {
-            return -1;
-        }
-
-        const mid = Math.floor((left + right) / 2);
-        const midBar = barElements[mid];
-
-        midBar.classList.add("midpoint");
-        setActiveTracker("Midpoint", `Index ${mid} (${arr[mid]})`);
-
-        await waitStepDelay();
-        if (stopRequested) {
-            return -1;
-        }
-
-        midBar.classList.remove("midpoint");
-        midBar.classList.add("comparing");
-
-        searchStats.comparisons++;
-        renderSearchStats(searchStats);
-
-        await waitStepDelay();
-        if (stopRequested) {
-            return -1;
-        }
-
-        if (arr[mid] === target) {
-            midBar.classList.remove("comparing");
-            midBar.classList.add("found");
-            return mid;
-        }
-
-        midBar.classList.remove("comparing");
-
-        if (arr[mid] < target) {
-            for (let k = left; k <= mid; k++) {
-                barElements[k].classList.add("eliminated");
-            }
-            left = mid + 1;
-        } else {
-            for (let k = mid; k <= right; k++) {
-                barElements[k].classList.add("eliminated");
-            }
-            right = mid - 1;
-        }
-
-        await waitStepDelay();
-        if (stopRequested) {
-            return -1;
-        }
-    }
-
-    return -1;
-}
-
 async function runSorting(algorithmKey) {
     if (isRunning || !Array.isArray(currentArray)) {
         return;
@@ -1313,7 +507,7 @@ async function runSorting(algorithmKey) {
             barElements[k].classList.add("sorted");
         }
 
-        sortStats.isSorted = true;
+        sortStats.isSorted = isArraySorted(currentArray);
         renderSortStats(sortStats);
         setActiveTracker(null, null);
         setOperationDescription(`${ALGORITHM_NAMES[algorithmKey]} completed.`);
@@ -1672,6 +866,11 @@ generateBtn.addEventListener("click", handleGenerate);
 analyzeBtn.addEventListener("click", handleAnalyze);
 sortedBtn.addEventListener("click", handleSortedExample);
 resetBtn.addEventListener("click", handleReset);
+
+createPredictionLab({
+    getArray: () => [...(executionSteps[currentStepIndex]?.array ?? currentArray)],
+    root: document.getElementById("prediction-lab")
+});
 
 updateSelectedAlgorithmDisplay();
 updateArrayDisplay(currentArray);
