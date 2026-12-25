@@ -1,0 +1,16 @@
+{
+  "name": "what-runs-next",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Interactive algorithm learning and prediction lab",
+  "scripts": {
+    "test": "node --test tests/core.test.js tests/app.test.js",
+    "test:browser": "node --test tests/browser.test.js"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

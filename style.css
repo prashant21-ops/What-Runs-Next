@@ -716,3 +716,80 @@ h1 {
         font-size: 20px;
     }
 }
+
+/* Prediction practice uses the existing dark theme and button styling. */
+.stats-note {
+    color: #a8a8a8;
+    font-size: 13px;
+    max-width: 720px;
+    margin: 10px auto 0;
+    line-height: 1.5;
+}
+
+.prediction-lab {
+    max-width: 960px;
+    margin: 30px auto 0;
+    padding: 22px;
+    text-align: left;
+    background: #171717;
+    border: 1px solid #363636;
+    border-radius: 12px;
+}
+.prediction-header {
+    display: flex;
+    gap: 18px;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.prediction-header h2 {
+    font-size: 22px;
+    margin: 0 0 6px;
+}
+.prediction-header p {
+    margin: 0;
+    color: #a8a8a8;
+    font-size: 14px;
+    line-height: 1.5;
+}
+.prediction-header .control-btn { flex: 0 1 auto; }
+.prediction-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+    color: #d4d4d4;
+    font-size: 13px;
+}
+.prediction-array {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 12px 2px;
+    overflow-x: auto;
+}
+.prediction-value {
+    flex: 0 0 38px;
+    text-align: center;
+    padding: 10px 2px;
+    border: 1px solid #444;
+    border-radius: 7px;
+    background: #252525;
+    font-weight: 600;
+}
+.prediction-active {
+    background: #facc15;
+    color: #111;
+    border-color: #facc15;
+    outline: 1px solid #facc15;
+    outline-offset: 2px;
+}
+.prediction-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.prediction-feedback { margin: 14px 0 0; line-height: 1.6; color: #fff6e5; }
+.prediction-feedback:empty { display: none; }
+#prediction-round[hidden] { display: none; }
+@media (max-width: 600px) {
+    .prediction-lab { padding: 16px; }
+    .prediction-header .control-btn { flex: 1 1 100%; }
+}

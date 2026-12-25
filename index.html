@@ -134,7 +134,7 @@
             <span class="stat-value" id="stat-comparisons">-</span>
         </div>
         <div class="stat-card">
-            <span class="stat-label" id="stat-swaps-label">Out-of-Order Pairs</span>
+            <span class="stat-label" id="stat-swaps-label">Adjacent Inversions</span>
             <span class="stat-value" id="stat-swaps-needed">-</span>
         </div>
         <div class="stat-card">
@@ -147,10 +147,41 @@
         </div>
     </section>
 
+    <p class="stats-note">Array analysis counts neighboring pairs only. During sorting, comparisons and swaps, shifts or writes reflect the selected algorithm.</p>
+
+    <section id="prediction-lab" class="prediction-lab" aria-labelledby="prediction-title">
+        <div class="prediction-header">
+            <div>
+                <h2 id="prediction-title">Prediction Lab</h2>
+                <p>Think like Bubble Sort. Predict the next comparison before seeing the answer.</p>
+            </div>
+            <button type="button" id="prediction-start" class="control-btn btn-primary">Start with current array</button>
+        </div>
+        <div id="prediction-round" hidden>
+            <div class="prediction-meta">
+                <span id="prediction-progress"></span>
+                <span id="prediction-score" aria-live="polite"></span>
+            </div>
+            <div id="prediction-array" class="prediction-array" aria-label="Current comparison array"></div>
+            <p id="prediction-question"></p>
+            <div class="prediction-actions">
+                <button type="button" id="prediction-swap" class="control-btn btn-secondary">Swap</button>
+                <button type="button" id="prediction-keep" class="control-btn btn-secondary">Keep</button>
+                <button type="button" id="prediction-next" class="control-btn btn-primary" disabled>Next question</button>
+            </div>
+        </div>
+        <p id="prediction-feedback" class="prediction-feedback" role="status" aria-live="polite"></p>
+    </section>
+
     <p class="interaction-counter" aria-live="polite">
         Total Interactions: <span id="interaction-count">0</span>
     </p>
 
+    <script src="algorithm-core.js"></script>
+    <script src="array-view.js"></script>
+    <script src="playback.js"></script>
+    <script src="animated-algorithms.js"></script>
+    <script src="prediction.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
