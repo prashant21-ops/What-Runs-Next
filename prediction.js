@@ -1,97 +1,327 @@
-// A separate practice session based on a snapshot of the user's current array.
 function createPredictionLab({ getArray, root }) {
-    const select = id => root.querySelector("#" + id);
-    const startBtn = select("prediction-start");
-    const round = select("prediction-round");
-    const progress = select("prediction-progress");
-    const score = select("prediction-score");
-    const arrayEl = select("prediction-array");
-    const prompt = select("prediction-question");
-    const feedback = select("prediction-feedback");
-    const swapBtn = select("prediction-swap");
-    const keepBtn = select("prediction-keep");
-    const nextBtn = select("prediction-next");
-
-    let questions = [];
-    let index = 0;
-    let correct = 0;
-    let answered = false;
-
-    function updateScore() {
-        score.textContent = `Correct: ${correct} / ${index + Number(answered)}`;
+    if (!root) {
+        return;
     }
 
-    function start() {
-        questions = WRNCore.createPredictionQuestions(getArray());
-        index = 0;
-        correct = 0;
-        answered = false;
-        feedback.textContent = "";
-        startBtn.textContent = "Restart with current array";
-        round.hidden = questions.length === 0;
-        if (questions.length === 0) {
-            feedback.textContent = "Load at least two values, then start the challenge.";
+    const startBtn = root.querySelector("#prediction-start");
+    const roundEl = root.querySelector("#prediction-round");
+    const progressEl = root.querySelector("#prediction-progress");
+    const scoreEl = root.querySelector("#prediction-score");
+    const accuracyEl = root.querySelector("#prediction-accuracy");
+    const streakEl = root.querySelector("#prediction-streak");
+    const bestStreakEl = root.querySelector("#prediction-best-streak");
+    const arrayEl = root.querySelector("#prediction-array");
+    const questionEl = root.querySelector("#prediction-question");
+    const swapBtn = root.querySelector("#prediction-swap");
+    const keepBtn = root.querySelector("#prediction-keep");
+    const nextBtn = root.querySelector("#prediction-next");
+    const feedbackEl = root.querySelector("#prediction-feedback");
+
+    const summaryEl = root.querySelector("#prediction-summary");
+    const summaryTitleEl = root.querySelector("#summary-title");
+    const summarySubtitleEl = root.querySelector("#summary-subtitle");
+    const summaryTotalEl = root.querySelector("#summary-total");
+    const summaryCorrectEl = root.querySelector("#summary-correct");
+    const summaryIncorrectEl = root.querySelector("#summary-incorrect");
+    const summaryAccuracyEl = root.querySelector("#summary-accuracy");
+    const summaryBestStreakEl = root.querySelector("#summary-best-streak");
+    const retryBtn = root.querySelector("#prediction-retry");
+    const reviewBtn = root.querySelector("#prediction-review");
+    const newChallengeBtn = root.querySelector("#prediction-new");
+
+    let challengeArray = [];
+    let questions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let currentStreak = 0;
+    let bestStreak = 0;
+    let totalAttempts = 0;
+    let incorrectAnswers = 0;
+    let mistakes = [];
+    let answered = false;
+    let isReviewMode = false;
+
+    function buildExplanation(leftVal, rightVal) {
+        if (leftVal > rightVal) {
+            return `${leftVal} is greater than ${rightVal}.`;
+        }
+        if (leftVal === rightVal) {
+            return `${leftVal} is equal to ${rightVal}, so no swap is needed.`;
+        }
+        return `${leftVal} is less than ${rightVal}, so keep their order.`;
+    }
+
+    function buildQuestionsFromArray(arr) {
+        const steps = WRNCore.generateBubbleSortSteps(arr);
+        const compareQuestions = [];
+
+        for (let i = 0; i < steps.length; i++) {
+            const step = steps[i];
+            if (step.type !== "compare") {
+                continue;
+            }
+
+            const [leftIdx, rightIdx] = step.indices;
+            const leftVal = step.array[leftIdx];
+            const rightVal = step.array[rightIdx];
+            const correctAnswer = leftVal > rightVal ? "Swap" : "Keep";
+
+            compareQuestions.push({
+                array: [...step.array],
+                indices: [leftIdx, rightIdx],
+                correctAnswer,
+                explanation: buildExplanation(leftVal, rightVal)
+            });
+        }
+
+        return compareQuestions;
+    }
+
+    function generateNewChallengeArray() {
+        const desiredSize = Math.min(Math.max(challengeArray.length || 5, 4), 8);
+        let candidate = WRNCore.generateRandomArray(
+            desiredSize,
+            WRNCore.MIN_ELEMENT_VALUE,
+            WRNCore.MAX_ELEMENT_VALUE
+        );
+
+        let attempts = 0;
+        while (WRNCore.isArraySorted(candidate) && attempts < 10) {
+            candidate = WRNCore.generateRandomArray(
+                desiredSize,
+                WRNCore.MIN_ELEMENT_VALUE,
+                WRNCore.MAX_ELEMENT_VALUE
+            );
+            attempts++;
+        }
+
+        return candidate;
+    }
+
+    function calculateAccuracy() {
+        if (totalAttempts === 0) {
+            return 0;
+        }
+        return Math.round((score / totalAttempts) * 100);
+    }
+
+    function setFeedback(message, statusClass = "") {
+        feedbackEl.textContent = message;
+        feedbackEl.className = statusClass
+            ? `prediction-feedback ${statusClass}`
+            : "prediction-feedback";
+    }
+
+    function updateMetricsDisplay() {
+        const prefix = isReviewMode ? "Review" : "Question";
+        progressEl.textContent = `${prefix} ${currentIndex + 1} of ${questions.length}`;
+        scoreEl.textContent = `Score: ${score} / ${totalAttempts}`;
+        accuracyEl.textContent = `Accuracy: ${calculateAccuracy()}%`;
+        streakEl.textContent = `Streak: ${currentStreak}`;
+        bestStreakEl.textContent = `Best Streak: ${bestStreak}`;
+    }
+
+    function renderArraySnapshot(arr, activeIndices) {
+        arrayEl.innerHTML = "";
+        const activeSet = new Set(activeIndices);
+
+        for (let i = 0; i < arr.length; i++) {
+            const tile = document.createElement("span");
+            tile.className = activeSet.has(i)
+                ? "prediction-value prediction-active"
+                : "prediction-value";
+            tile.textContent = arr[i];
+            arrayEl.appendChild(tile);
+        }
+    }
+
+    function renderQuestion() {
+        const question = questions[currentIndex];
+        if (!question) {
+            showSummary();
             return;
         }
-        showQuestion();
-    }
 
-    function showQuestion() {
         answered = false;
-        const question = questions[index];
-        progress.textContent = `Question ${index + 1} of ${questions.length}`;
-        updateScore();
-        arrayEl.replaceChildren();
-        question.array.forEach((value, position) => {
-            const item = document.createElement("span");
-            item.className = "prediction-value";
-            item.textContent = String(value);
-            if (question.indices.includes(position)) {
-                item.classList.add("prediction-active");
-                item.setAttribute("aria-label", `${value}, being compared`);
-            }
-            arrayEl.append(item);
-        });
-        const [left, right] = question.indices.map(i => question.array[i]);
-        prompt.textContent = `Bubble Sort is comparing ${left} and ${right}. Should it swap them or keep them in place?`;
-        feedback.textContent = "";
+        const [leftIdx, rightIdx] = question.indices;
+        const leftVal = question.array[leftIdx];
+        const rightVal = question.array[rightIdx];
+
+        updateMetricsDisplay();
+        renderArraySnapshot(question.array, question.indices);
+
+        questionEl.textContent = `Bubble Sort compares ${leftVal} (index ${leftIdx}) and ${rightVal} (index ${rightIdx}). What happens next?`;
+
         swapBtn.disabled = false;
         keepBtn.disabled = false;
         nextBtn.disabled = true;
-        nextBtn.textContent = index === questions.length - 1 ? "Finish" : "Next question";
+        nextBtn.textContent =
+            currentIndex === questions.length - 1 ? "View Summary" : "Next question";
+
+        setFeedback("");
     }
 
-    function answer(predictedSwap) {
-        if (answered || !questions[index]) return;
+    function resetSessionStats() {
+        currentIndex = 0;
+        score = 0;
+        currentStreak = 0;
+        bestStreak = 0;
+        totalAttempts = 0;
+        incorrectAnswers = 0;
+        mistakes = [];
+        answered = false;
+    }
+
+    function startRound(questionList, reviewMode) {
+        questions = questionList;
+        isReviewMode = reviewMode;
+        resetSessionStats();
+
+        summaryEl.hidden = true;
+        roundEl.hidden = false;
+        renderQuestion();
+    }
+
+    function startFromArray(arr) {
+        if (!Array.isArray(arr) || arr.length < 2) {
+            roundEl.hidden = true;
+            summaryEl.hidden = true;
+            setFeedback("Load an array with at least 2 elements to start a prediction challenge.");
+            return;
+        }
+
+        challengeArray = [...arr];
+        const generatedQuestions = buildQuestionsFromArray(challengeArray);
+
+        if (generatedQuestions.length === 0) {
+            roundEl.hidden = true;
+            summaryEl.hidden = true;
+            setFeedback("No comparisons are available for this array.");
+            return;
+        }
+
+        startRound(generatedQuestions, false);
+    }
+
+    function handleAnswer(userAnswer) {
+        if (answered || currentIndex >= questions.length) {
+            return;
+        }
+
+        const question = questions[currentIndex];
+        const isCorrect = userAnswer === question.correctAnswer;
+
         answered = true;
-        const question = questions[index];
-        const isCorrect = predictedSwap === question.swap;
-        if (isCorrect) correct++;
-        updateScore();
-        feedback.textContent = `${isCorrect ? "Correct!" : "Not quite."} ${question.explanation}`;
+        totalAttempts++;
+
+        if (isCorrect) {
+            score++;
+            currentStreak++;
+            if (currentStreak > bestStreak) {
+                bestStreak = currentStreak;
+            }
+            setFeedback(
+                `Correct! ${question.correctAnswer} is right — ${question.explanation}`,
+                "is-correct"
+            );
+        } else {
+            incorrectAnswers++;
+            currentStreak = 0;
+            mistakes.push({
+                array: [...question.array],
+                indices: [...question.indices],
+                userAnswer,
+                correctAnswer: question.correctAnswer,
+                explanation: question.explanation
+            });
+            setFeedback(
+                `Incorrect. You chose ${userAnswer}, but the answer is ${question.correctAnswer} — ${question.explanation}`,
+                "is-incorrect"
+            );
+        }
+
+        updateMetricsDisplay();
         swapBtn.disabled = true;
         keepBtn.disabled = true;
         nextBtn.disabled = false;
-        nextBtn.focus();
     }
 
-    function next() {
-        if (!answered) return;
-        if (index === questions.length - 1) {
-            round.hidden = true;
-            feedback.textContent = `Challenge complete! You predicted ${correct} of ${questions.length} comparisons correctly. Start again to practise with another array.`;
-            questions = [];
-            startBtn.focus();
+    function showSummary() {
+        const accuracy = calculateAccuracy();
+
+        roundEl.hidden = true;
+        setFeedback("");
+        summaryEl.hidden = false;
+
+        summaryTitleEl.textContent = isReviewMode
+            ? "Review Summary"
+            : "Performance Summary";
+
+        if (mistakes.length === 0) {
+            summarySubtitleEl.textContent = isReviewMode
+                ? "Great work — you corrected every mistake in this review!"
+                : "Flawless round — every prediction was correct!";
+        } else {
+            const label = mistakes.length === 1 ? "mistake" : "mistakes";
+            summarySubtitleEl.textContent = `You missed ${mistakes.length} ${label}. Use Review Mistakes to practice them again.`;
+        }
+
+        summaryTotalEl.textContent = totalAttempts;
+        summaryCorrectEl.textContent = score;
+        summaryIncorrectEl.textContent = incorrectAnswers;
+        summaryAccuracyEl.textContent = `${accuracy}%`;
+        summaryBestStreakEl.textContent = bestStreak;
+
+        reviewBtn.disabled = mistakes.length === 0;
+        reviewBtn.textContent =
+            mistakes.length > 0
+                ? `Review Mistakes (${mistakes.length})`
+                : "Review Mistakes";
+    }
+
+    function handleNext() {
+        if (!answered) {
             return;
         }
-        index++;
-        showQuestion();
-        swapBtn.focus();
+
+        currentIndex++;
+        if (currentIndex >= questions.length) {
+            showSummary();
+            return;
+        }
+
+        renderQuestion();
     }
 
-    startBtn.addEventListener("click", start);
-    swapBtn.addEventListener("click", () => answer(true));
-    keepBtn.addEventListener("click", () => answer(false));
-    nextBtn.addEventListener("click", next);
-    return { start };
+    function handleRetry() {
+        startFromArray(challengeArray);
+    }
+
+    function handleReviewMistakes() {
+        if (mistakes.length === 0) {
+            return;
+        }
+
+        const reviewQuestions = mistakes.map((mistake) => ({
+            array: [...mistake.array],
+            indices: [...mistake.indices],
+            correctAnswer: mistake.correctAnswer,
+            explanation: mistake.explanation
+        }));
+
+        startRound(reviewQuestions, true);
+    }
+
+    function handleNewChallenge() {
+        const freshArray = generateNewChallengeArray();
+        startFromArray(freshArray);
+    }
+
+    startBtn.addEventListener("click", () => startFromArray(getArray()));
+    swapBtn.addEventListener("click", () => handleAnswer("Swap"));
+    keepBtn.addEventListener("click", () => handleAnswer("Keep"));
+    nextBtn.addEventListener("click", handleNext);
+    retryBtn.addEventListener("click", handleRetry);
+    reviewBtn.addEventListener("click", handleReviewMistakes);
+    newChallengeBtn.addEventListener("click", handleNewChallenge);
 }
