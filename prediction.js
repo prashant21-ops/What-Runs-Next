@@ -1,7 +1,22 @@
+function calculateAccuracy(correct, total) {
+    if (!Number.isFinite(correct) || !Number.isFinite(total) || total <= 0) {
+        return 0;
+    }
+
+    const percentage = (correct / total) * 100;
+    return Number(percentage.toFixed(2));
+}
+
+function formatAccuracy(correct, total) {
+    return `${calculateAccuracy(correct, total)}%`;
+}
+
 function createPredictionLab({ getArray, root }) {
     if (!root) {
         return;
     }
+
+    const VALID_ANSWERS = new Set(["Swap", "Keep"]);
 
     const startBtn = root.querySelector("#prediction-start");
     const roundEl = root.querySelector("#prediction-round");
@@ -98,13 +113,6 @@ function createPredictionLab({ getArray, root }) {
         return candidate;
     }
 
-    function calculateAccuracy() {
-        if (totalAttempts === 0) {
-            return 0;
-        }
-        return Math.round((score / totalAttempts) * 100);
-    }
-
     function setFeedback(message, statusClass = "") {
         feedbackEl.textContent = message;
         feedbackEl.className = statusClass
@@ -114,9 +122,11 @@ function createPredictionLab({ getArray, root }) {
 
     function updateMetricsDisplay() {
         const prefix = isReviewMode ? "Review" : "Question";
+        const accuracyText = formatAccuracy(score, totalAttempts);
+
         progressEl.textContent = `${prefix} ${currentIndex + 1} of ${questions.length}`;
         scoreEl.textContent = `Score: ${score} / ${totalAttempts}`;
-        accuracyEl.textContent = `Accuracy: ${calculateAccuracy()}%`;
+        accuracyEl.textContent = `Accuracy: ${accuracyText}`;
         streakEl.textContent = `Streak: ${currentStreak}`;
         bestStreakEl.textContent = `Best Streak: ${bestStreak}`;
     }
@@ -170,6 +180,9 @@ function createPredictionLab({ getArray, root }) {
         incorrectAnswers = 0;
         mistakes = [];
         answered = false;
+
+        accuracyEl.textContent = `Accuracy: ${formatAccuracy(0, 0)}`;
+        summaryAccuracyEl.textContent = formatAccuracy(0, 0);
     }
 
     function startRound(questionList, reviewMode) {
@@ -186,6 +199,7 @@ function createPredictionLab({ getArray, root }) {
         if (!Array.isArray(arr) || arr.length < 2) {
             roundEl.hidden = true;
             summaryEl.hidden = true;
+            resetSessionStats();
             setFeedback("Load an array with at least 2 elements to start a prediction challenge.");
             return;
         }
@@ -196,6 +210,7 @@ function createPredictionLab({ getArray, root }) {
         if (generatedQuestions.length === 0) {
             roundEl.hidden = true;
             summaryEl.hidden = true;
+            resetSessionStats();
             setFeedback("No comparisons are available for this array.");
             return;
         }
@@ -204,7 +219,7 @@ function createPredictionLab({ getArray, root }) {
     }
 
     function handleAnswer(userAnswer) {
-        if (answered || currentIndex >= questions.length) {
+        if (answered || currentIndex >= questions.length || !VALID_ANSWERS.has(userAnswer)) {
             return;
         }
 
@@ -247,7 +262,7 @@ function createPredictionLab({ getArray, root }) {
     }
 
     function showSummary() {
-        const accuracy = calculateAccuracy();
+        const accuracyText = formatAccuracy(score, totalAttempts);
 
         roundEl.hidden = true;
         setFeedback("");
@@ -269,7 +284,7 @@ function createPredictionLab({ getArray, root }) {
         summaryTotalEl.textContent = totalAttempts;
         summaryCorrectEl.textContent = score;
         summaryIncorrectEl.textContent = incorrectAnswers;
-        summaryAccuracyEl.textContent = `${accuracy}%`;
+        summaryAccuracyEl.textContent = accuracyText;
         summaryBestStreakEl.textContent = bestStreak;
 
         reviewBtn.disabled = mistakes.length === 0;
@@ -324,4 +339,6 @@ function createPredictionLab({ getArray, root }) {
     retryBtn.addEventListener("click", handleRetry);
     reviewBtn.addEventListener("click", handleReviewMistakes);
     newChallengeBtn.addEventListener("click", handleNewChallenge);
+
+    return { reset: resetSessionStats };
 }
